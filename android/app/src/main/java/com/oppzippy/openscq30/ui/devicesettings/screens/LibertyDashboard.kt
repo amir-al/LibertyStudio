@@ -85,40 +85,45 @@ fun LibertyDashboard(
     setSettings: (List<Pair<String, Value>>) -> Unit,
     onNavigation: (Screen) -> Unit,
 ) {
-    val state = settings.toMap()
-    val categories = screens.mapNotNull { info ->
-        (info.baseRoute as? Screen.SettingsCategory)?.let { it.categoryId to info }
-    }.toMap()
+    val state = remember(settings) { settings.toMap() }
+    val categories = remember(screens) {
+        screens.mapNotNull { info ->
+            (info.baseRoute as? Screen.SettingsCategory)?.let { it.categoryId to info }
+        }.toMap()
+    }
     var pageName by rememberSaveable { mutableStateOf(StudioPage.Home.name) }
     val page = StudioPage.valueOf(pageName)
-    val colorScheme = if (isSystemInDarkTheme()) {
-        darkColorScheme(
-            primary = Color(0xFFB4E8D0),
-            onPrimary = Color(0xFF10382B),
-            background = Color.Black,
-            surface = Color(0xFF111614),
-            surfaceContainerLow = Color(0xFF141B18),
-            surfaceContainer = Color(0xFF1D2622),
-            onSurface = Color(0xFFE9F2ED),
-            onSurfaceVariant = Color(0xFFA8BAB1),
-            outlineVariant = Color(0xFF35433D),
-            secondaryContainer = Color(0xFF294538),
-            onSecondaryContainer = Color(0xFFC9F2DA),
-        )
-    } else {
-        lightColorScheme(
-            primary = Color(0xFF20664B),
-            onPrimary = Color.White,
-            background = Color(0xFFF5F8F5),
-            surface = Color(0xFFF5F8F5),
-            surfaceContainerLow = Color.White,
-            surfaceContainer = Color(0xFFE7EFE9),
-            onSurface = Color(0xFF14251C),
-            onSurfaceVariant = Color(0xFF4B6054),
-            outlineVariant = Color(0xFFBCCDC2),
-            secondaryContainer = Color(0xFFD1EBDD),
-            onSecondaryContainer = Color(0xFF133C28),
-        )
+    val dark = isSystemInDarkTheme()
+    val colorScheme = remember(dark) {
+        if (dark) {
+            darkColorScheme(
+                primary = Color(0xFFB4E8D0),
+                onPrimary = Color(0xFF10382B),
+                background = Color.Black,
+                surface = Color(0xFF111614),
+                surfaceContainerLow = Color(0xFF141B18),
+                surfaceContainer = Color(0xFF1D2622),
+                onSurface = Color(0xFFE9F2ED),
+                onSurfaceVariant = Color(0xFFA8BAB1),
+                outlineVariant = Color(0xFF35433D),
+                secondaryContainer = Color(0xFF294538),
+                onSecondaryContainer = Color(0xFFC9F2DA),
+            )
+        } else {
+            lightColorScheme(
+                primary = Color(0xFF20664B),
+                onPrimary = Color.White,
+                background = Color(0xFFF5F8F5),
+                surface = Color(0xFFF5F8F5),
+                surfaceContainerLow = Color.White,
+                surfaceContainer = Color(0xFFE7EFE9),
+                onSurface = Color(0xFF14251C),
+                onSurfaceVariant = Color(0xFF4B6054),
+                outlineVariant = Color(0xFFBCCDC2),
+                secondaryContainer = Color(0xFFD1EBDD),
+                onSecondaryContainer = Color(0xFF133C28),
+            )
+        }
     }
 
     MaterialTheme(colorScheme = colorScheme) {
@@ -323,11 +328,7 @@ private fun EarbudArtwork() {
 }
 
 @Composable
-private fun NoisePanel(
-    state: Map<String, Setting>,
-    onWrite: (String, Value) -> Unit,
-    onDetails: (() -> Unit)?,
-) {
+private fun NoisePanel(state: Map<String, Setting>, onWrite: (String, Value) -> Unit, onDetails: (() -> Unit)?) {
     val mode = state["ambientSoundMode"] as? Setting.SelectSetting
     if (mode == null && onDetails == null) return
     StudioCard {

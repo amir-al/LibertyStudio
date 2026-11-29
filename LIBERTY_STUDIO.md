@@ -32,3 +32,53 @@ Any new UI file or intentional upstream sync requires an explicit reviewed allow
 or baseline update. This is a review safeguard, not an immutable branch protection rule.
 Keep upstream lint and tests enabled. The x86-64 unit-test job and ARM64 APK job are
 separate to avoid running ARM64 JNI code in an x86-64 JVM.
+
+## Performance contract (v0.2 and later)
+
+Efficiency is a first-class product requirement. The ARM64 APK budget is 50 MB
+(50,000,000 bytes), measured on the APK itself, not the artifact ZIP. Installed
+storage and memory footprint are separate metrics. Do not trade responsiveness,
+idle power or reliability for small APK-size improvements.
+
+- Preserve upstream Rust, UniFFI, Bluetooth, Android services and persistence.
+  Do not add a native module or rewrite protected infrastructure without a measured
+  bottleneck, a reproducible benchmark and explicit scope review.
+- Keep the presentation native Compose, with no WebView, analytics, added polling,
+  background workers, network requests or continuously animated idle dashboards.
+- Consume existing device snapshots, derive display state once per snapshot,
+  avoid duplicate subscriptions, keep transient UI state local, and compose
+  only the visible page. Never synthesize hardware state.
+- Keep slider edits local where appropriate and commit via the upstream setting
+  API; do not generate additional protocol traffic merely for animations.
+- Use small vector assets and bounded caches. Avoid per-frame object allocations
+  in hot drawing paths if profiling shows they matter.
+- Prefer readable, focused modules with pure display transformations; avoid
+  premature abstractions and JNI crossings. Native code is justified only by
+  measured improvement, not by language preference.
+
+### Acceptance and measurement
+
+Use the same physical phone, firmware, app settings, Bluetooth conditions,
+refresh rate and battery/thermal state for upstream, v0.1 and new builds.
+Compare equivalent release-optimized builds when available; debug CI artifacts
+are functional previews, not representative performance benchmarks.
+Record device, OS, commit, build type, test conditions, raw results and repetitions.
+
+| Metric | Proposed target / gate |
+| --- | --- |
+| ARM64 APK | <= 50 MB; CI checks actual APK bytes |
+| Cold launch to first displayed frame | Median <= 1 s on reference phone; compare against baseline |
+| Tab switch / local touch response | p95 <= 100 ms; exclude Bluetooth round-trip |
+| Animation frame time | At least 95% within the device refresh-period budget during representative interactions |
+| Connected idle CPU and wakeups | No new app-induced polling; no material regression against baseline |
+| Background power | No material regression during matched screen-off tests |
+| Memory PSS | No material regression against comparable baseline; stable after repeated navigation |
+| Hardware round-trip / reconnection | No material regression against unchanged upstream behavior |
+
+Use Android Studio Profiler or Perfetto for traces, adb shell dumpsys meminfo for
+PSS, adb shell dumpsys gfxinfo for frame metrics, adb shell am start -W for
+launch timing, and batterystats plus repeated matched screen-off sessions for
+power trends. Collect multiple cold starts (at least 10), repeated navigation
+and a 30-minute idle session; investigate noise before interpreting differences.
+Do not claim speed or battery savings until measured. A performance regression
+or changed hardware behavior blocks promotion of a redesign to master.
