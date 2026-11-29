@@ -1,0 +1,63 @@
+name: Liberty Studio debug APK
+
+on:
+  push:
+    branches:
+      - liberty-studio/v0.1
+    paths:
+      - android/**
+      - lib/**
+      - Cargo.lock
+      - .github/workflows/liberty-studio-debug.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: liberty-studio-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install upstream Android build tools
+        uses: ./.github/actions/install-android-build-tools
+        with:
+          arch: arm64-v8a
+          cache: false
+      - name: Install pinned Android SDK and NDK
+        shell: bash
+        run: |
+          set -eu
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370"
+      - name: Run unit tests and build ARM64 debug APK
+        working-directory: android
+        run: ./gradlew testArm64-v8aDebugUnitTest assembleArm64-v8aDebug
+      - name: Locate APK and verify no INTERNET permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find android/app/build/outputs/apk -type f -name '*.apk')
+          test "${#apks[@]}" = 1
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -x "$aapt"
+          "$aapt" dump permissions "${apks[0]}" | tee permissions.txt
+          if grep -Fq 'android.permission.INTERNET' permissions.txt; then
+            echo 'Unexpected direct internet permission' >&2
+            exit 1
+          fi
+          mkdir -p dist
+          cp "${apks[0]}" dist/liberty-studio-arm64-debug.apk
+          cp permissions.txt dist/
+          (cd dist && sha256sum liberty-studio-arm64-debug.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liberty-studio-arm64-debug
+          path: dist/
+          if-no-files-found: error
