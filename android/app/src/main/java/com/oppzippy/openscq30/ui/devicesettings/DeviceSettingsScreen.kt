@@ -34,6 +34,7 @@ import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.ui.devicesettings.screens.CategorySelectionScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.Disconnected
 import com.oppzippy.openscq30.ui.devicesettings.screens.EditQuickPresetPage
+import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
 import com.oppzippy.openscq30.ui.devicesettings.screens.MigrateLegacyEqualizerProfilesScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.QuickPresetsScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
@@ -192,15 +193,23 @@ private fun DeviceSettingsNavigationScreen(
             },
         ) {
             composable<Screen.ScreenSelection> {
-                CategorySelectionScreen(
-                    screens = listedScreens,
-                    onNavigation = { screen ->
-                        navController.navigate(screen) {
-                            popUpTo(Screen.ScreenSelection)
-                            launchSingleTop = true
-                        }
-                    },
-                )
+                val navigate: (Screen) -> Unit = { screen ->
+                    navController.navigate(screen) {
+                        popUpTo(Screen.ScreenSelection)
+                        launchSingleTop = true
+                    }
+                }
+                if (connectionStatus.deviceManager.device.model() == "SoundcoreA3947") {
+                    val settings by allSettingsFlow.collectAsState(emptyList())
+                    LibertyDashboard(
+                        screens = listedScreens,
+                        settings = settings,
+                        setSettings = setSettingValues,
+                        onNavigation = navigate,
+                    )
+                } else {
+                    CategorySelectionScreen(screens = listedScreens, onNavigation = navigate)
+                }
             }
             composable<Screen.SettingsCategory> { backStackEntry ->
                 val route = backStackEntry.toRoute<Screen.SettingsCategory>()
