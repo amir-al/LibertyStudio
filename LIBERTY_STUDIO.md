@@ -11,6 +11,13 @@ A GPL-3.0 derivative of OpenSCQ30, optimized for the Soundcore Liberty 4 NC (A39
 
 The original v0.1 dashboard passed all eight CI runs and was reported working on physical Liberty 4 NC earbuds by the project owner. Exhaustive feature and firmware coverage is not yet established. LDAC is exposed through existing settings when available. Multipoint, firmware updates and HearID calibration are not promised. Changing EQ can disable HearID. Initial interface strings are English.
 
+## v0.2.0 — four-tab interface
+
+- Home, Sound, Controls and Device tabs with a dedicated light/dark palette.
+- Staged EQ changes, gesture selectors and retained access to all original settings.
+- Memoized presentation lookups; CI enforces an actual APK size of at most 50,000,000 bytes.
+- All eight runs for commit 167bbfc passed. The verified development APK was 41,492,806 bytes; the owner reported an improved experience on physical earbuds. Runtime efficiency has not yet been benchmarked.
+
 ## Build and validate
 
 Follow [upstream instructions](docs/build-android.md) and the pinned versions in .build-tool-versions. In android/, run ./gradlew assembleArm64-v8aDebug on an ARM64-target build environment. Use the existing upstream ./gradlew testX86_64DebugUnitTest workflow for JVM tests on x86-64 hosts. Debug signing is not production signing.
