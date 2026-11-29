@@ -89,3 +89,10 @@ power trends. Collect multiple cold starts (at least 10), repeated navigation
 and a 30-minute idle session; investigate noise before interpreting differences.
 Do not claim speed or battery savings until measured. A performance regression
 or changed hardware behavior blocks promotion of a redesign to master.
+
+## v0.3.0-dev — refined interaction
+
+- Compact device summary with charging status when reported; new selectable noise-mode cards and transportation/environment controls driven by existing capabilities.
+- Direct graphical EQ point editing stays local until Apply. Band selection and slider remain available for accessibility. Preset selection uses backend-provided options; all original profile tools remain reachable.
+- Left/right earbud gesture views with a consistent selection dialog and no additional protocol logic.
+- Dashboard follows the enclosing app theme. No dependencies, network operations, polling or background work added. Performance and hardware testing remain required.

@@ -19,4 +19,19 @@ class LibertyDashboardTest {
             assertNull(batteryFraction(it))
         }
     }
+
+    @Test
+    fun eqGraphBandSelectionClampsToReportedBandCount() {
+        assertEquals(0, eqBandAt(-10f, 100f, 8))
+        assertEquals(4, eqBandAt(57f, 100f, 8))
+        assertEquals(7, eqBandAt(110f, 100f, 8))
+        assertEquals(0, eqBandAt(10f, 0f, 8))
+    }
+
+    @Test
+    fun eqGraphGainClampsToHardwareRange() {
+        assertEquals(120.toShort(), eqGainAt(-1f, 100f, -120, 120))
+        assertEquals(0.toShort(), eqGainAt(50f, 100f, -120, 120))
+        assertEquals((-120).toShort(), eqGainAt(101f, 100f, -120, 120))
+    }
 }

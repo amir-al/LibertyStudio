@@ -64,6 +64,8 @@ jobs:
             case "$path" in
               "$ui"/devicesettings/DeviceSettingsScreen.kt|\
               "$ui"/devicesettings/screens/LibertyDashboard.kt|\
+              "$ui"/devicesettings/screens/LibertyEqGraph.kt|\
+              "$ui"/devicesettings/screens/LibertyChoiceControls.kt|\
               "$ui"/theme/Theme.kt|\
               android/app/src/test/java/com/oppzippy/openscq30/ui/devicesettings/screens/LibertyDashboardTest.kt|\
               android/app/src/main/res/values/strings.xml|\
