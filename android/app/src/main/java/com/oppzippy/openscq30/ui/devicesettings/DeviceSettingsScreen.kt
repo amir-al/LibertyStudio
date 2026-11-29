@@ -32,9 +32,9 @@ import com.oppzippy.openscq30.lib.wrapper.QuickPreset
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.ui.devicesettings.screens.CategorySelectionScreen
-import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
 import com.oppzippy.openscq30.ui.devicesettings.screens.Disconnected
 import com.oppzippy.openscq30.ui.devicesettings.screens.EditQuickPresetPage
+import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
 import com.oppzippy.openscq30.ui.devicesettings.screens.MigrateLegacyEqualizerProfilesScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.QuickPresetsScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen

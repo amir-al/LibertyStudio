@@ -4,22 +4,70 @@ on:
   push:
     branches:
       - liberty-studio/v0.1
-    paths:
-      - android/**
-      - lib/**
-      - Cargo.lock
-      - .github/workflows/liberty-studio-debug.yml
+  pull_request:
+    branches:
+      - master
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: liberty-studio-debug-${{ github.ref }}
+  group: liberty-studio-debug-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  scope-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify protected upstream files
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=c941bc465786e8ec8d66367efb263e3df62ed9d4
+          approved=4a2bebe7b3dfb2f09e1f1ab12326f7c94c02e94e
+          git merge-base --is-ancestor "$upstream" HEAD
+          git merge-base --is-ancestor "$approved" HEAD
+
+          # Freeze the previously approved app-ID and manifest differences.
+          git diff --exit-code "$approved" HEAD -- \
+            android/app/build.gradle.kts \
+            android/app/src/main/AndroidManifest.xml
+
+          # Default deny: only these explicitly reviewed paths may differ from
+          # the pinned upstream tree. Do not silently widen this list.
+          ui=android/app/src/main/java/com/oppzippy/openscq30/ui
+          changed="$(mktemp)"
+          trap 'rm -f "$changed"' EXIT
+          git diff --no-renames --name-only -z "$upstream" HEAD -- > "$changed"
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              "$ui"/devicesettings/DeviceSettingsScreen.kt|\
+              "$ui"/devicesettings/screens/LibertyDashboard.kt|\
+              "$ui"/theme/Theme.kt|\
+              android/app/src/test/java/com/oppzippy/openscq30/ui/devicesettings/screens/LibertyDashboardTest.kt|\
+              android/app/src/main/res/values/strings.xml|\
+              android/app/build.gradle.kts|\
+              android/app/src/main/AndroidManifest.xml|\
+              .github/workflows/liberty-studio-debug.yml|\
+              LIBERTY_STUDIO.md)
+                printf 'Allowed: %s\n' "$path"
+                ;;
+              *)
+                printf 'Protected path changed: %s\n' "$path" >&2
+                exit 1
+                ;;
+            esac
+          done < "$changed"
+          echo "Scope guard passed: protected paths match pinned upstream."
+
   build:
+    needs: scope-guard
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -31,22 +79,26 @@ jobs:
         with:
           arch: arm64-v8a
           cache: false
-      - name: Install pinned Android SDK and NDK
-        shell: bash
-        run: |
-          set -eu
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370"
-      - name: Run unit tests and build ARM64 debug APK
+      # Same SDK/NDK setup as upstream build.yml and test-android.yml.
+      # Do not invoke a separate sdkmanager or change pinned tool versions.
+      - name: Build ARM64 debug APK
         working-directory: android
-        run: ./gradlew testArm64-v8aDebugUnitTest assembleArm64-v8aDebug
-      - name: Locate APK and verify no INTERNET permission
+        run: ./gradlew assembleArm64-v8aDebug
+      - name: Locate APK and verify identity, signature and permissions
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t apks < <(find android/app/build/outputs/apk -type f -name '*.apk')
           test "${#apks[@]}" = 1
-          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
+          aapt="$build_tools/aapt"
+          apksigner="$build_tools/apksigner"
           test -x "$aapt"
+          test -x "$apksigner"
+          "$apksigner" verify --verbose "${apks[0]}"
+          "$aapt" dump badging "${apks[0]}" > badging.txt
+          grep -F "package: name='io.github.amir_al.libertystudio.debug'" badging.txt
+          grep -Fx "native-code: 'arm64-v8a' " badging.txt || grep -Fx "native-code: 'arm64-v8a'" badging.txt
           "$aapt" dump permissions "${apks[0]}" | tee permissions.txt
           if grep -Fq 'android.permission.INTERNET' permissions.txt; then
             echo 'Unexpected direct internet permission' >&2
@@ -54,9 +106,9 @@ jobs:
           fi
           mkdir -p dist
           cp "${apks[0]}" dist/liberty-studio-arm64-debug.apk
-          cp permissions.txt dist/
+          cp permissions.txt badging.txt dist/
           (cd dist && sha256sum liberty-studio-arm64-debug.apk > SHA256SUMS)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: liberty-studio-arm64-debug
           path: dist/
