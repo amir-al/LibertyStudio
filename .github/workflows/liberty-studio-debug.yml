@@ -107,6 +107,9 @@ jobs:
           set -euo pipefail
           mapfile -t apks < <(find android/app/build/outputs/apk -type f -name '*.apk')
           test "${#apks[@]}" = 1
+          apk_bytes="$(stat -c %s "${apks[0]}")"
+          printf 'APK bytes: %s\n' "$apk_bytes"
+          test "$apk_bytes" -le 50000000
           build_tools="$ANDROID_HOME/build-tools/37.0.0"
           aapt="$build_tools/aapt"
           apksigner="$build_tools/apksigner"
