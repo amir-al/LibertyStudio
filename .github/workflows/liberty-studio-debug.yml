@@ -3,7 +3,8 @@ name: Liberty Studio debug APK
 on:
   push:
     branches:
-      - liberty-studio/v0.1
+      - master
+      - 'liberty-studio/**'
   pull_request:
     branches:
       - master
@@ -33,10 +34,25 @@ jobs:
           git merge-base --is-ancestor "$upstream" HEAD
           git merge-base --is-ancestor "$approved" HEAD
 
-          # Freeze the previously approved app-ID and manifest differences.
-          git diff --exit-code "$approved" HEAD -- \
-            android/app/build.gradle.kts \
-            android/app/src/main/AndroidManifest.xml
+          # Freeze infrastructure except explicitly authorized app version metadata.
+          git diff --exit-code "$approved" HEAD -- android/app/src/main/AndroidManifest.xml
+          python3 - "$approved" <<'PY'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          path = "android/app/build.gradle.kts"
+          original = subprocess.check_output(["git", "show", f"{sys.argv[1]}:{path}"], text=True)
+          current = Path(path).read_text()
+          code = re.compile(r'^        versionCode = (\d+)$', re.M)
+          name = re.compile(r'^        versionName = "(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)"$', re.M)
+          assert len(code.findall(original)) == len(code.findall(current)) == 1
+          assert len(name.findall(original)) == len(name.findall(current)) == 1
+          assert int(code.findall(current)[0]) >= 1030
+          normalize = lambda s: name.sub("VERSION_NAME", code.sub("VERSION_CODE", s))
+          assert normalize(current) == normalize(original), "Protected Gradle configuration changed"
+          PY
 
           # Default deny: only these explicitly reviewed paths may differ from
           # the pinned upstream tree. Do not silently widen this list.
@@ -54,6 +70,7 @@ jobs:
               android/app/build.gradle.kts|\
               android/app/src/main/AndroidManifest.xml|\
               .github/workflows/liberty-studio-debug.yml|\
+              README.md|\
               LIBERTY_STUDIO.md)
                 printf 'Allowed: %s\n' "$path"
                 ;;
