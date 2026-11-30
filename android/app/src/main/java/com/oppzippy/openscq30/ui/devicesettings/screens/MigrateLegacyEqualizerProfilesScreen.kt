@@ -47,7 +47,7 @@ fun MigrateLegacyEqualizerProfilesScreen(
             items(legacyEqualizerProfiles) { profile ->
                 StudioPanel {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Modifier.weight(1f), profile.name, style = MaterialTheme.typography.titleMedium)
+                        Text(profile.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         StudioButton(stringResource(R.string.migrate), { onMigrateLegacyEqualizerProfile(profile) })
                     }
                 }

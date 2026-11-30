@@ -24,7 +24,7 @@ fun NavItem(modifier: Modifier = Modifier, icon: @Composable () -> Unit, text: S
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()
-        Text(Modifier.weight(1f), text = text, style = MaterialTheme.typography.bodyLarge)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (otherText != null) {
             Text(otherText, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
