@@ -3,6 +3,7 @@ package com.oppzippy.openscq30.ui.devicesettings.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -626,11 +628,12 @@ private fun HardwareEqEditor(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BoxWithConstraints(Modifier.height(100.dp).width(40.dp)) {
+        BoxWithConstraints(Modifier.height(100.dp).width(50.dp)) {
             Text(
                 "${meta.max / divisor}",
                 Modifier.align(Alignment.TopEnd),
                 style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
             )
             if (meta.min < 0 && meta.max > 0) {
                 val zero = meta.max.toFloat() / (meta.max - meta.min)
@@ -644,6 +647,7 @@ private fun HardwareEqEditor(
                 "${meta.min / divisor}",
                 Modifier.align(Alignment.BottomEnd),
                 style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
             )
         }
         ReadOnlyEqualizer(
@@ -662,17 +666,44 @@ private fun HardwareEqEditor(
         Text("Gain (dB)", style = MaterialTheme.typography.labelSmall)
         Text("${meta.bandHz.last()} Hz", style = MaterialTheme.typography.labelSmall)
     }
-    val groups = remember(meta.bandHz) { meta.bandHz.indices.toList().chunked(4) }
-    groups.forEach { group ->
-        StudioSegmented(
-            options = group,
-            selected = selected,
-            label = { index ->
-                val hz = meta.bandHz[index]
-                if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k"
-            },
-            onSelect = onBandChange,
-        )
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        meta.bandHz.indices.forEach { index ->
+            val isSelected = index == selected
+            val hz = meta.bandHz[index]
+            Box(
+                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                    )
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.RadioButton,
+                        onClick = { if (!isSelected) onBandChange(index) },
+                    )
+                    .padding(horizontal = 15.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k",
+                    color = if (isSelected) {
+                        com.oppzippy.openscq30.ui.theme.studioPrimaryInk(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("${meta.bandHz[selected]} Hz")
