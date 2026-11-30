@@ -21,7 +21,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
@@ -35,6 +38,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.oppzippy.openscq30.BuildConfig
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +91,20 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
                             HtmlText(
                                 """<a href="https://github.com/amir-al/LibertyStudio">Liberty Studio source code</a>""",
                             )
-                            HtmlText(stringResource(R.string.source_code))
+                            HtmlText("""<a href="https://github.com/Omega-Destroyer/PairFree">PairFree UI</a>""")
+                        }
+                    }
+                    var showLegal by remember { mutableStateOf(false) }
+                    StudioPanel(Modifier.padding(top = 12.dp)) {
+                        StudioButton(
+                            if (showLegal) "Hide licenses and upstream notices" else "Licenses and upstream notices",
+                            { showLegal = !showLegal },
+                            Modifier.fillMaxWidth(),
+                        )
+                        if (showLegal) {
+                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                                HtmlText(stringResource(R.string.source_code))
+                            }
                         }
                     }
                 }

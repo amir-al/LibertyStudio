@@ -25,6 +25,7 @@ import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.lib.wrapper.ConnectionDescriptor
 import com.oppzippy.openscq30.ui.deviceselection.components.AddDeviceCard
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Loading
@@ -38,6 +39,7 @@ fun SelectDeviceForPairingScreen(
     onDemoModeChange: (Boolean) -> Unit,
     onDescriptorSelected: (ConnectionDescriptor) -> Unit,
     onBackClick: () -> Unit,
+    onRetry: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -101,7 +103,11 @@ fun SelectDeviceForPairingScreen(
                 if (devices != null) {
                     if (devices.isEmpty()) {
                         item {
-                            Text("No matching devices found. Return after pairing in Android settings.")
+                            StudioPanel {
+                                Text("No matching devices found", style = MaterialTheme.typography.titleMedium)
+                                Text("Pair your earbuds in Android Bluetooth settings, then retry.")
+                                StudioButton("Retry", onRetry, Modifier.fillMaxWidth(), primary = true)
+                            }
                         }
                     }
                     items(devices) { descriptor ->
@@ -114,6 +120,7 @@ fun SelectDeviceForPairingScreen(
                 } else {
                     item {
                         Loading()
+                        Text("Looking for paired devices…", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

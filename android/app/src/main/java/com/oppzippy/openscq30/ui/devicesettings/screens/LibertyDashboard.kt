@@ -4,6 +4,7 @@ package com.oppzippy.openscq30.ui.devicesettings.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -137,7 +140,8 @@ fun LibertyDashboard(
                         item {
                             StudioCard {
                                 SectionHeader("Sound profile")
-                                PresetPicker(state["presetEqualizerProfile"]) { value ->
+                                val dirty = eqSetting != null && eqDraft != eqSetting.value
+                                PresetPicker(state["presetEqualizerProfile"], enabled = !dirty) { value ->
                                     setSettings(listOf("presetEqualizerProfile" to value.toValue()))
                                 }
                                 HorizontalDivider()
@@ -151,9 +155,18 @@ fun LibertyDashboard(
                                         setSettings(listOf("volumeAdjustments" to values.toValue()))
                                     },
                                 )
-                                categories["equalizer"]?.let { info ->
-                                    TextButton(onClick = { onNavigation(info.baseRoute) }) {
-                                        Text("Preset library and saved profiles")
+                                val profile = state["customEqualizerProfile"]
+                                if (profile is Setting.ModifiableSelectSetting) {
+                                    HorizontalDivider()
+                                    if (dirty) {
+                                        Text(
+                                            "Apply or discard your curve before managing saved profiles.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    } else {
+                                        StudioSettingRow("customEqualizerProfile", profile) { id, value ->
+                                            setSettings(listOf(id to value))
+                                        }
                                     }
                                 }
                             }
@@ -483,13 +496,25 @@ private fun HardwareEqEditor(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            Modifier.height(100.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text("${meta.max / divisor}", style = MaterialTheme.typography.labelSmall)
-            Text("dB", style = MaterialTheme.typography.labelSmall)
-            Text("${meta.min / divisor}", style = MaterialTheme.typography.labelSmall)
+        BoxWithConstraints(Modifier.height(100.dp).width(40.dp)) {
+            Text(
+                "${meta.max / divisor}",
+                Modifier.align(Alignment.TopEnd),
+                style = MaterialTheme.typography.labelSmall,
+            )
+            if (meta.min < 0 && meta.max > 0) {
+                val zero = meta.max.toFloat() / (meta.max - meta.min)
+                Text(
+                    "0",
+                    Modifier.align(Alignment.TopEnd).offset(y = (maxHeight - 16.dp) * zero),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            Text(
+                "${meta.min / divisor}",
+                Modifier.align(Alignment.BottomEnd),
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
         ReadOnlyEqualizer(
             modifier = Modifier.weight(1f).height(100.dp),
@@ -501,6 +526,11 @@ private fun HardwareEqEditor(
             fractionDigits = meta.fractionDigits,
             selectedBand = selected,
         )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("${meta.bandHz.first()} Hz", style = MaterialTheme.typography.labelSmall)
+        Text("Gain (dB)", style = MaterialTheme.typography.labelSmall)
+        Text("${meta.bandHz.last()} Hz", style = MaterialTheme.typography.labelSmall)
     }
     val groups = remember(meta.bandHz) { meta.bandHz.indices.toList().chunked(4) }
     groups.forEach { group ->
@@ -522,19 +552,44 @@ private fun HardwareEqEditor(
             style = MaterialTheme.typography.titleMedium,
         )
     }
-    StudioSlider(
-        modifier = Modifier.testTag("studioEqGain"),
-        value = draft[selected].toFloat(),
-        onValueChange = { value ->
-            val next = value.roundToInt().toShort().coerceIn(meta.min, meta.max)
-            if (next != draft[selected]) {
-                onDraftChange(draft.mapIndexed { index, old -> if (index == selected) next else old })
-            }
-        },
-        valueRange = meta.min.toFloat()..meta.max.toFloat(),
-        steps = (meta.max - meta.min - 1).coerceAtLeast(0),
-        origin = 0f,
-    )
+    fun setGain(value: Int) {
+        val next = value.coerceIn(meta.min.toInt(), meta.max.toInt()).toShort()
+        if (next != draft[selected]) {
+            onDraftChange(draft.mapIndexed { index, old -> if (index == selected) next else old })
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        StudioButton(
+            "−",
+            { setGain(draft[selected].toInt() - 1) },
+            enabled = draft[selected] > meta.min,
+        )
+        StudioSlider(
+            modifier = Modifier.weight(1f).testTag("studioEqGain"),
+            value = draft[selected].toFloat(),
+            onValueChange = { setGain(it.roundToInt()) },
+            valueRange = meta.min.toFloat()..meta.max.toFloat(),
+            steps = (meta.max - meta.min - 1).coerceAtLeast(0),
+            origin = 0f,
+        )
+        StudioButton(
+            "+",
+            { setGain(draft[selected].toInt() + 1) },
+            enabled = draft[selected] < meta.max,
+        )
+    }
+    if (meta.min <= 0 && meta.max >= 0) {
+        StudioButton(
+            "Reset curve",
+            { onDraftChange(List(draft.size) { 0.toShort() }) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = draft.any { it != 0.toShort() },
+        )
+    }
     Text(
         "Applying custom EQ may turn off HearID. Changes are sent only when you apply.",
         style = MaterialTheme.typography.bodySmall,
@@ -568,6 +623,13 @@ private fun SettingGroup(
     if (controls.isEmpty()) return
     StudioCard(spacing = 4.dp) {
         SectionHeader(title)
+        if (ids.contains("limitHighVolume") && (state["limitHighVolume"] as? Setting.ToggleSetting)?.value == false) {
+            Text(
+                "Protection is off. Changes below configure the limit but do not enable it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         controls.forEachIndexed { index, (id, setting) ->
             key(id) {
                 if (index > 0) HorizontalDivider()

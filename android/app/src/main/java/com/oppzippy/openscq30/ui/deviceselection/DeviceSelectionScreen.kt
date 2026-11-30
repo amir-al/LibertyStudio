@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -105,7 +106,8 @@ private fun DeviceSelectionContent(
 
                 var isDemoMode by remember { mutableStateOf(false) }
                 val devices = remember { mutableStateOf<List<ConnectionDescriptor>?>(null) }
-                LaunchedEffect(screen.model, isDemoMode) {
+                var refresh by remember { mutableIntStateOf(0) }
+                LaunchedEffect(screen.model, isDemoMode, refresh) {
                     devices.value = viewModel.listDevices(screen.model, isDemoMode)
                 }
 
@@ -134,6 +136,10 @@ private fun DeviceSelectionContent(
                         )
                     },
                     onBackClick = { navController.popBackStack() },
+                    onRetry = {
+                        devices.value = null
+                        refresh++
+                    },
                 )
             }
 

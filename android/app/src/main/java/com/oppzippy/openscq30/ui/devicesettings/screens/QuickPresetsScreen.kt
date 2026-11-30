@@ -78,14 +78,15 @@ private fun QuickPresetsList(
         StudioAlertDialog(
             onDismissRequest = { deleteDialog = null },
             confirmButton = {
-                Button(
+                StudioButton(
+                    text = stringResource(R.string.delete),
                     onClick = {
                         onDelete(currentDeleteDialog)
                         deleteDialog = null
                     },
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    destructive = true,
+                )
             },
             dismissButton = {
                 TextButton(onClick = { deleteDialog = null }) {

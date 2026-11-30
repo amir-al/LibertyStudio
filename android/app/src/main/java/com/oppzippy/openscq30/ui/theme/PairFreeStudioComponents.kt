@@ -34,15 +34,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -94,7 +98,7 @@ internal fun StudioButton(
     }
     val ink = when {
         !enabled -> c.onSurfaceVariant
-        primary -> c.onPrimary
+        primary -> studioPrimaryInk(c.primary, c.onPrimary)
         destructive -> c.error
         else -> c.primary
     }
@@ -108,8 +112,19 @@ internal fun StudioButton(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        StudioInk(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
     }
+}
+
+/** Choose a readable foreground even if an enclosing theme provides an inconsistent pair. */
+internal fun studioPrimaryInk(fill: Color, preferred: Color): Color {
+    fun ratio(other: Color): Float {
+        val a = fill.luminance()
+        val b = other.luminance()
+        return (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+    }
+    if (ratio(preferred) >= 4.5f) return preferred
+    return if (ratio(Color.Black) >= ratio(Color.White)) Color.Black else Color.White
 }
 
 @Composable
@@ -210,7 +225,7 @@ internal fun <T> StudioSegmented(
                             labels[i],
                             style = MaterialTheme.typography.bodyMedium,
                             color = when {
-                                on && primary -> c.onPrimary
+                                on && primary -> studioPrimaryInk(c.primary, c.onPrimary)
                                 on -> c.primary
                                 else -> c.onSurfaceVariant
                             },
@@ -332,13 +347,19 @@ private fun StudioInk(
 
 /** Adapted from PairFree Components.kt ValueRow: a setting is a row, not a filled button. */
 @Composable
-internal fun StudioValueRow(title: String?, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun StudioValueRow(
+    title: String?,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     val c = MaterialTheme.colorScheme
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -349,7 +370,7 @@ internal fun StudioValueRow(title: String?, value: String, onClick: () -> Unit, 
         StudioInk(
             value,
             Modifier.weight(if (title == null) 1f else 0.9f),
-            color = c.primary,
+            color = if (enabled) c.primary else c.onSurfaceVariant,
             textAlign = if (title == null) TextAlign.Start else TextAlign.End,
         )
         StudioInk("›", style = MaterialTheme.typography.titleLarge, color = c.onSurfaceVariant)
@@ -498,11 +519,13 @@ internal fun StudioAlertDialog(
                 .border(1.dp, c.outlineVariant, shape).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleLarge) { title() }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                dismissButton()
-                confirmButton()
+            CompositionLocalProvider(LocalContentColor provides c.onSurface) {
+                androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleLarge) { title() }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    dismissButton()
+                    confirmButton()
+                }
             }
         }
     }

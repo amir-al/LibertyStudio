@@ -18,16 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TimePickerState
@@ -42,10 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import com.oppzippy.openscq30.R
@@ -59,6 +59,7 @@ import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.devicesettings.composables.Equalizer
 import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
 import com.oppzippy.openscq30.ui.devicesettings.screens.categoryoverrides.categoryScreenOverrides
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
@@ -208,29 +209,37 @@ private fun Toggle(name: String, isEnabled: Boolean, onChange: (Boolean) -> Unit
 @Composable
 private fun InformationSetting(name: String, text: String) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = text,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            )
-            IconButton(
-                onClick = {
-                    val clipboardManager = context.getSystemService<ClipboardManager>()
-                    if (clipboardManager != null) {
-                        clipboardManager.setPrimaryClip(ClipData.newPlainText(name, text))
-                    } else {
-                        Log.w("InformationSetting", "failed to acquire ClipboardManager")
-                    }
-                },
-            ) {
-                Icon(
-                    painterResource(R.drawable.content_copy_24px),
-                    contentDescription = stringResource(R.string.copy_x_to_clipboard, name),
-                )
+    val stacked = text.length > 14 || LocalDensity.current.fontScale > 1.3f
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (stacked) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, style = MaterialTheme.typography.labelLarge)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
             }
+        } else {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text,
+                Modifier.weight(0.7f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+        IconButton(
+            onClick = {
+                val clipboardManager = context.getSystemService<ClipboardManager>()
+                if (clipboardManager != null) {
+                    clipboardManager.setPrimaryClip(ClipData.newPlainText(name, text))
+                } else {
+                    Log.w("InformationSetting", "failed to acquire ClipboardManager")
+                }
+            },
+        ) {
+            Icon(
+                painterResource(R.drawable.content_copy_24px),
+                contentDescription = stringResource(R.string.copy_x_to_clipboard, name),
+            )
         }
     }
 }
@@ -417,7 +426,7 @@ private fun ImportString(name: String, confirmationMessage: String?, onImport: (
     var isDialogOpen by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
     if (isDialogOpen && confirmationMessage != null) {
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { isDialogOpen = false },
             title = { Text(name) },
             text = { Text(confirmationMessage) },
@@ -440,7 +449,7 @@ private fun ImportString(name: String, confirmationMessage: String?, onImport: (
         )
     }
     Row {
-        TextField(
+        OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(name) },
             value = text,

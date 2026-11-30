@@ -156,16 +156,17 @@ fun ModifiableSelect(
                     title = { Text(name) },
                     text = { Text(stringResource(R.string.delete_confirm, selectedOptionName)) },
                     confirmButton = {
-                        Button(
+                        StudioButton(
+                            text = stringResource(R.string.delete),
                             onClick = {
                                 if (selectedIndex != null && selectedIndex in options.indices) {
                                     onRemoveOption(selectedIndex)
                                 }
                                 dialogState = null
                             },
-                        ) {
-                            Text(stringResource(R.string.delete))
-                        }
+                            modifier = Modifier.fillMaxWidth(),
+                            destructive = true,
+                        )
                     },
                     dismissButton = {
                         StudioButton(stringResource(R.string.cancel), { dialogState = null }, Modifier.fillMaxWidth())
