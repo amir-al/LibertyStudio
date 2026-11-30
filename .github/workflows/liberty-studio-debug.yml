@@ -70,6 +70,7 @@ jobs:
               "$ui"/theme/LibertyArtwork.kt|\
               "$ui"/theme/PairFreeStudioComponents.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
+              android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\
               "$ui"/deviceselection/screens/DeviceListingScreen.kt|\
               "$ui"/deviceselection/screens/SelectModelForPairingScreen.kt|\

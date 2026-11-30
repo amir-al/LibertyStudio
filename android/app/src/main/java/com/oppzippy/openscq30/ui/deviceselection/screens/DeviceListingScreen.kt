@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +98,8 @@ fun DeviceListingScreen(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 16.dp),
+            modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 16.dp)
+                .testTag("studioDeviceList"),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -129,7 +131,9 @@ fun DeviceListingScreen(
                         StudioButton(
                             text = if (primaryDevices.size == 1) "Open controls" else "Add Liberty 4 NC",
                             primary = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().then(
+                                if (primaryDevices.size == 1) Modifier else Modifier.testTag("studioAddDevice"),
+                            ),
                             onClick = {
                                 if (primaryDevices.size == 1) {
                                     onDeviceClick(primaryDevices.single())
@@ -183,7 +187,10 @@ fun DeviceListingScreen(
             }
             item {
                 if (primaryDevices.isNotEmpty()) {
-                    OutlinedButton(onClick = onAddDeviceClick, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = onAddDeviceClick,
+                        modifier = Modifier.fillMaxWidth().testTag("studioAddDevice"),
+                    ) {
                         Text("Add another device")
                     }
                 }
@@ -213,7 +220,12 @@ private fun SavedDeviceRow(device: PairedDevice, onOpen: () -> Unit, onRemove: (
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StudioButton("Open", onOpen, modifier = Modifier.weight(1f), primary = true)
+                StudioButton(
+                    "Open",
+                    onOpen,
+                    modifier = Modifier.weight(1f).testTag("studioOpen:${translateDeviceModel(device.model)}"),
+                    primary = true,
+                )
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.unpair)) }
             }
         }
