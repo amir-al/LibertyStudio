@@ -1,27 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.deviceselection.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -31,81 +38,90 @@ import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.deviceModels
 import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.ui.deviceselection.components.AddDeviceModelCard
+import com.oppzippy.openscq30.ui.theme.LibertyArtwork
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectModelForPairingScreen(onModelSelected: (String) -> Unit, onBackClick: () -> Unit) {
+    var showLegacy by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val allModels = remember(showLegacy) {
+        if (showLegacy) {
+            deviceModels().filter { it != LIBERTY_MODEL }.map { it to translateDeviceModel(it) }
+        } else {
+            emptyList()
+        }
+    }
+    val matches = remember(allModels, search) {
+        allModels.filter { (id, name) -> id.contains(search, true) || name.contains(search, true) }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(text = stringResource(id = R.string.select_device_model))
-                },
+                title = { Text("Add device") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_back_24px),
-                            contentDescription = stringResource(R.string.back),
-                        )
+                        Icon(painterResource(R.drawable.arrow_back_24px), stringResource(R.string.back))
                     }
                 },
             )
         },
-        content = { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize(),
-            ) {
-                var searchQuery by remember { mutableStateOf("") }
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    SearchBarDefaults.InputField(
-                        modifier = Modifier.fillMaxWidth(),
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        onSearch = {},
-                        expanded = true,
-                        onExpandedChange = {},
-                        placeholder = { Text(stringResource(R.string.search)) },
-                        leadingIcon = {
-                            IconButton(onClick = onBackClick) {
-                                Icon(
-                                    painter = painterResource(R.drawable.search_24px),
-                                    contentDescription = stringResource(R.string.back),
-                                )
-                            }
-                        },
-                    )
-                }
-                LazyColumn(
-                    modifier = Modifier
-                        .testTag("modelList")
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 16.dp).testTag("modelList"),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Text(
+                    "OPTIMIZED FOR",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    val filteredDeviceModels = deviceModels()
-                        .map { Pair(it, translateDeviceModel(it)) }
-                        .filter { (model, name) ->
-                            model.contains(searchQuery, true) || name.contains(searchQuery, true)
-                        }
-                    if (filteredDeviceModels.isNotEmpty()) {
-                        items(filteredDeviceModels) { (model, name) ->
-                            AddDeviceModelCard(
-                                modifier = Modifier.clickable { onModelSelected(model) },
-                                name = name,
-                                model = model,
-                            )
-                        }
-                    } else {
-                        item {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.no_items_found))
-                            }
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
+                        Text("Soundcore / A3947", style = MaterialTheme.typography.labelMedium)
+                        LibertyArtwork(Modifier.fillMaxWidth().height(140.dp))
+                        Button(onClick = { onModelSelected(LIBERTY_MODEL) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Continue")
                         }
                     }
                 }
             }
-        },
-    )
+            item {
+                TextButton(onClick = { showLegacy = !showLegacy }) {
+                    Text(if (showLegacy) "Hide other models" else "Other models (legacy interface)")
+                }
+            }
+            if (showLegacy) {
+                item {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.search)) },
+                        singleLine = true,
+                    )
+                }
+                item {
+                    Text(
+                        "Other models retain the upstream interface.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(matches) { (id, name) ->
+                    AddDeviceModelCard(
+                        modifier = Modifier.clickable { onModelSelected(id) },
+                        name = name,
+                        model = id,
+                    )
+                }
+            }
+        }
+    }
 }

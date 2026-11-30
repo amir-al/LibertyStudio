@@ -32,6 +32,7 @@ import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectModelForPairingScreen
 import com.oppzippy.openscq30.ui.settings.SettingsPage
+import com.oppzippy.openscq30.ui.theme.PrecisionStudioTheme
 import com.oppzippy.openscq30.ui.utils.PermissionCheck
 import kotlinx.serialization.Serializable
 
@@ -75,82 +76,84 @@ private fun DeviceSelectionContent(
     viewModel: DeviceSelectionViewModel,
     onDeviceSelected: (device: PairedDevice) -> Unit,
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = Screen.Connect,
-        enterTransition = {
-            slideInHorizontally { width -> width / 2 } + fadeIn()
-        },
-        exitTransition = {
-            slideOutHorizontally { width -> -width / 2 } + fadeOut()
-        },
-        popEnterTransition = {
-            slideInHorizontally { width -> -width / 2 } + fadeIn()
-        },
-        popExitTransition = {
-            slideOutHorizontally { width -> width / 2 } + fadeOut()
-        },
-    ) {
-        composable<Screen.Connect> {
-            val activity = LocalActivity.current!!
+    PrecisionStudioTheme {
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Connect,
+            enterTransition = {
+                slideInHorizontally { width -> width / 2 } + fadeIn()
+            },
+            exitTransition = {
+                slideOutHorizontally { width -> -width / 2 } + fadeOut()
+            },
+            popEnterTransition = {
+                slideInHorizontally { width -> -width / 2 } + fadeIn()
+            },
+            popExitTransition = {
+                slideOutHorizontally { width -> width / 2 } + fadeOut()
+            },
+        ) {
+            composable<Screen.Connect> {
+                val activity = LocalActivity.current!!
 
-            DeviceListingScreen(
-                devices = viewModel.pairedDevices.collectAsState().value,
-                onDeviceClick = { onDeviceSelected(it) },
-                onUnpair = { viewModel.unpair(activity, it) },
-                onAddDeviceClick = { navController.navigate(Screen.SelectModelForPairing) },
-                onRefreshClick = { viewModel.refreshPairedDevices() },
-                onSettingsClick = { navController.navigate(Screen.Settings) },
-                onInfoClick = { navController.navigate(Screen.Info) },
-            )
-        }
-
-        composable<Screen.SelectDeviceForPairing> { backStackEntry ->
-            val screen = backStackEntry.toRoute<Screen.SelectDeviceForPairing>()
-            val activity = LocalActivity.current!!
-
-            var isDemoMode by remember { mutableStateOf(false) }
-            val devices = remember { mutableStateOf<List<ConnectionDescriptor>?>(null) }
-            LaunchedEffect(screen.model, isDemoMode) {
-                devices.value = viewModel.listDevices(screen.model, isDemoMode)
+                DeviceListingScreen(
+                    devices = viewModel.pairedDevices.collectAsState().value,
+                    onDeviceClick = { onDeviceSelected(it) },
+                    onUnpair = { viewModel.unpair(activity, it) },
+                    onAddDeviceClick = { navController.navigate(Screen.SelectModelForPairing) },
+                    onRefreshClick = { viewModel.refreshPairedDevices() },
+                    onSettingsClick = { navController.navigate(Screen.Settings) },
+                    onInfoClick = { navController.navigate(Screen.Info) },
+                )
             }
 
-            val devicesValue = devices.value
-            SelectDeviceForPairingScreen(
-                model = screen.model,
-                isDemoMode = isDemoMode,
-                devices = devicesValue,
-                onDemoModeChange = { isDemoMode = it },
-                onDescriptorSelected = {
-                    viewModel.pair(
-                        activity = activity,
-                        pairedDevice = PairedDevice(
-                            macAddress = it.macAddress,
-                            model = screen.model,
-                            isDemo = isDemoMode,
-                        ),
-                        onPaired = {
-                            navController.popBackStack<Screen.Connect>(false)
-                        },
-                    )
-                },
-                onBackClick = { navController.popBackStack() },
-            )
-        }
+            composable<Screen.SelectDeviceForPairing> { backStackEntry ->
+                val screen = backStackEntry.toRoute<Screen.SelectDeviceForPairing>()
+                val activity = LocalActivity.current!!
 
-        composable<Screen.SelectModelForPairing> {
-            SelectModelForPairingScreen(
-                onModelSelected = { navController.navigate(Screen.SelectDeviceForPairing(it)) },
-                onBackClick = { navController.popBackStack() },
-            )
-        }
+                var isDemoMode by remember { mutableStateOf(false) }
+                val devices = remember { mutableStateOf<List<ConnectionDescriptor>?>(null) }
+                LaunchedEffect(screen.model, isDemoMode) {
+                    devices.value = viewModel.listDevices(screen.model, isDemoMode)
+                }
 
-        composable<Screen.Info> {
-            AppInfoScreen(onBackClick = { navController.popBackStack() })
-        }
+                val devicesValue = devices.value
+                SelectDeviceForPairingScreen(
+                    model = screen.model,
+                    isDemoMode = isDemoMode,
+                    devices = devicesValue,
+                    onDemoModeChange = { isDemoMode = it },
+                    onDescriptorSelected = {
+                        viewModel.pair(
+                            activity = activity,
+                            pairedDevice = PairedDevice(
+                                macAddress = it.macAddress,
+                                model = screen.model,
+                                isDemo = isDemoMode,
+                            ),
+                            onPaired = {
+                                navController.popBackStack<Screen.Connect>(false)
+                            },
+                        )
+                    },
+                    onBackClick = { navController.popBackStack() },
+                )
+            }
 
-        composable<Screen.Settings> {
-            SettingsPage(onBackClick = { navController.popBackStack() })
+            composable<Screen.SelectModelForPairing> {
+                SelectModelForPairingScreen(
+                    onModelSelected = { navController.navigate(Screen.SelectDeviceForPairing(it)) },
+                    onBackClick = { navController.popBackStack() },
+                )
+            }
+
+            composable<Screen.Info> {
+                AppInfoScreen(onBackClick = { navController.popBackStack() })
+            }
+
+            composable<Screen.Settings> {
+                SettingsPage(onBackClick = { navController.popBackStack() })
+            }
         }
     }
 }

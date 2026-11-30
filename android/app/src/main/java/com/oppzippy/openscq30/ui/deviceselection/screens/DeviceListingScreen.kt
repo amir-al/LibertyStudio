@@ -1,44 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.deviceselection.screens
 
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.lib.wrapper.PairedDevice
-import com.oppzippy.openscq30.ui.deviceselection.components.ConnectToDeviceCard
-import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
-import com.oppzippy.openscq30.ui.utils.Loading
-import kotlinx.coroutines.launch
+import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+
+internal const val LIBERTY_MODEL = "SoundcoreA3947"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,110 +55,18 @@ fun DeviceListingScreen(
     onUnpair: (PairedDevice) -> Unit = {},
     onAddDeviceClick: () -> Unit = {},
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(text = stringResource(id = R.string.app_name))
-                },
-                actions = {
-                    IconButton(onClick = onInfoClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.info_24px),
-                            contentDescription = stringResource(id = R.string.info),
-                        )
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.settings_24px),
-                            contentDescription = stringResource(id = R.string.settings),
-                        )
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddDeviceClick) {
-                Icon(
-                    painter = painterResource(R.drawable.add_24px),
-                    contentDescription = stringResource(id = R.string.add),
-                )
-            }
-        },
-        content = { innerPadding ->
-            val pullToRefreshState = rememberPullToRefreshState()
-            val scope = rememberCoroutineScope()
-            PullToRefreshBox(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .padding(vertical = 8.dp, horizontal = 16.dp)
-                    .fillMaxSize(),
-                isRefreshing = false,
-                onRefresh = {
-                    onRefreshClick()
-                    scope.launch {
-                        pullToRefreshState.animateToHidden()
-                    }
-                },
-                state = pullToRefreshState,
-            ) {
-                // child needs to be scrollable so that pull to refresh works
-                if (devices == null) {
-                    Loading()
-                } else if (devices.isEmpty()) {
-                    CenteredScrollableBox {
-                        Text(stringResource(R.string.no_devices_found))
-                    }
-                } else {
-                    DeviceList(
-                        devices = devices,
-                        modifier = Modifier.fillMaxSize(),
-                        onDeviceClick = onDeviceClick,
-                        onUnpair = onUnpair,
-                    )
-                }
-            }
-        },
-    )
-}
-
-@Composable
-private fun CenteredScrollableBox(content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun DeviceList(
-    devices: List<PairedDevice>,
-    modifier: Modifier = Modifier,
-    onDeviceClick: (device: PairedDevice) -> Unit = {},
-    onUnpair: (device: PairedDevice) -> Unit = {},
-) {
-    var deviceToUnpair: PairedDevice? by remember { mutableStateOf(null) }
+    val primaryDevices = remember(devices) { devices.orEmpty().filter { it.model == LIBERTY_MODEL } }
+    val legacyDevices = remember(devices) { devices.orEmpty().filter { it.model != LIBERTY_MODEL } }
+    var showLegacy by rememberSaveable { mutableStateOf(false) }
+    var deviceToUnpair by remember { mutableStateOf<PairedDevice?>(null) }
 
     deviceToUnpair?.let { device ->
         AlertDialog(
             onDismissRequest = { deviceToUnpair = null },
-            title = { Text(stringResource(id = R.string.unpair_device)) },
-            text = {
-                Text(
-                    stringResource(
-                        id = R.string.unpairing_from_device_name,
-                        translateDeviceModel(device.model),
-                    ),
-                )
-            },
+            title = { Text(stringResource(R.string.unpair_device)) },
+            text = { Text(stringResource(R.string.unpairing_from_device_name, translateDeviceModel(device.model))) },
             dismissButton = {
-                TextButton(onClick = { deviceToUnpair = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                TextButton(onClick = { deviceToUnpair = null }) { Text(stringResource(R.string.cancel)) }
             },
             confirmButton = {
                 TextButton(
@@ -162,62 +74,148 @@ private fun DeviceList(
                         onUnpair(device)
                         deviceToUnpair = null
                     },
-                ) {
-                    Text(stringResource(R.string.unpair))
-                }
+                ) { Text(stringResource(R.string.unpair)) }
             },
         )
     }
 
-    LazyColumn(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        userScrollEnabled = true,
-    ) {
-        items(devices) { device ->
-            ConnectToDeviceCard(
-                modifier = Modifier.combinedClickable(
-                    onClick = { onDeviceClick(device) },
-                    onLongClick = { deviceToUnpair = device },
-                ),
-                model = device.model,
-                name = translateDeviceModel(device.model),
-                macAddress = device.macAddress,
-                isDemo = device.isDemo,
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text("LIBERTY / STUDIO", style = MaterialTheme.typography.labelLarge)
+                },
+                actions = {
+                    IconButton(onClick = onInfoClick) {
+                        Icon(painterResource(R.drawable.info_24px), stringResource(R.string.info))
+                    }
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(painterResource(R.drawable.settings_24px), stringResource(R.string.settings))
+                    }
+                },
             )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Text(
+                    "AUDIO CONTROL / A3947",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    "Your listening studio.",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
+                        LibertyArtwork(Modifier.fillMaxWidth().height(150.dp))
+                        Text(
+                            "Noise control · Sound profiles · Touch controls",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                if (primaryDevices.size == 1) {
+                                    onDeviceClick(primaryDevices.single())
+                                } else {
+                                    onAddDeviceClick()
+                                }
+                            },
+                        ) {
+                            Text(if (primaryDevices.size == 1) "Open controls" else "Add Liberty 4 NC")
+                        }
+                    }
+                }
+            }
+            if (devices == null) {
+                item {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Loading saved devices…", style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("SAVED DEVICES", style = MaterialTheme.typography.labelMedium)
+                        TextButton(onClick = onRefreshClick) { Text("Refresh") }
+                    }
+                }
+                if (primaryDevices.isEmpty()) {
+                    item {
+                        Text(
+                            "Pair your earbuds in Android Bluetooth settings, then add them here.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                items(primaryDevices) { device ->
+                    SavedDeviceRow(device, { onDeviceClick(device) }, { deviceToUnpair = device })
+                }
+                if (legacyDevices.isNotEmpty()) {
+                    item {
+                        TextButton(onClick = { showLegacy = !showLegacy }) {
+                            Text(if (showLegacy) "Hide other saved devices" else "Show other saved devices")
+                        }
+                    }
+                    if (showLegacy) {
+                        items(legacyDevices) { device ->
+                            SavedDeviceRow(device, { onDeviceClick(device) }, { deviceToUnpair = device })
+                        }
+                    }
+                }
+            }
+            item {
+                if (primaryDevices.isNotEmpty()) {
+                    OutlinedButton(onClick = onAddDeviceClick, modifier = Modifier.fillMaxWidth()) {
+                        Text("Add another device")
+                    }
+                }
+                Text(
+                    "LOCAL CONTROL / NO ACCOUNT REQUIRED",
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun PreviewDeviceList() {
-    OpenSCQ30Theme {
-        val devices = ArrayList<PairedDevice>()
-        for (i in 1..3) {
-            devices.add(PairedDevice("Device #$i", "00:00:$i", isDemo = i % 2 == 0))
+private fun SavedDeviceRow(device: PairedDevice, onOpen: () -> Unit, onRemove: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(translateDeviceModel(device.model), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (device.isDemo) "Demo device" else device.macAddress,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("Open") }
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.unpair)) }
+            }
         }
-        DeviceList(devices)
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PreviewEmptyListingScreen() {
-    OpenSCQ30Theme {
-        DeviceListingScreen(listOf())
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PreviewDeviceListingScreen() {
-    OpenSCQ30Theme {
-        val devices = ArrayList<PairedDevice>()
-        for (i in 1..10) {
-            devices.add(PairedDevice("Device #$i", "00:00:$i", i % 2 == 0))
-        }
-        DeviceListingScreen(devices)
     }
 }
