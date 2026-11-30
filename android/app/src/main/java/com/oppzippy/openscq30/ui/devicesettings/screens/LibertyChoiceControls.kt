@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.wrapper.Setting
@@ -47,7 +48,7 @@ internal fun SidePicker(side: String, onSelect: (String) -> Unit) {
                 modifier = Modifier
                     .weight(1f)
                     .selectable(selected, onClick = { onSelect(label) }, role = Role.RadioButton),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = if (selected) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
@@ -134,7 +135,7 @@ private fun StudioChoice(
     Surface(
         onClick = { open = true },
         enabled = options.isNotEmpty(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -193,9 +194,9 @@ private fun StudioChoice(
 @Composable
 internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
     val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
-    Column(
-        Modifier.selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    Row(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         choices.forEach { (value, label) ->
             val selected = value == setting.value
@@ -204,38 +205,31 @@ internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (Stri
                 "Transparency" -> R.drawable.visibility_24px
                 else -> R.drawable.speaker_24px
             }
-            val description = when (value) {
-                "NoiseCanceling" -> "Reduce outside noise"
-                "Transparency" -> "Hear your surroundings"
-                else -> "Standard listening"
-            }
             val colors = MaterialTheme.colorScheme
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .selectable(
                         selected = selected,
                         onClick = { if (!selected) onSelect(value) },
                         role = Role.RadioButton,
                     ),
-                shape = RoundedCornerShape(18.dp),
-                color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
-                contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                shape = RoundedCornerShape(8.dp),
+                color = if (selected) colors.primary else colors.surfaceContainer,
+                contentColor = if (selected) colors.onPrimary else colors.onSurface,
                 border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
             ) {
-                Row(
-                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Column(
+                    Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(painterResource(icon), contentDescription = null)
-                    Column(Modifier.weight(1f)) {
-                        Text(label, style = MaterialTheme.typography.titleMedium)
-                        Text(description, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (selected) {
-                        Icon(painterResource(R.drawable.check_circle_24px), contentDescription = null)
-                    }
+                    Text(
+                        if (value == "NoiseCanceling") "ANC" else label,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }

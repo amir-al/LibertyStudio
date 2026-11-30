@@ -42,8 +42,8 @@ separate to avoid running ARM64 JNI code in an x86-64 JVM.
 
 ## Performance contract (v0.2 and later)
 
-Efficiency is a first-class product requirement. The ARM64 APK budget is 50 MB
-(50,000,000 bytes), measured on the APK itself, not the artifact ZIP. Installed
+Efficiency is a first-class product requirement. The ARM64 APK budget is 100 MB
+(100,000,000 bytes), measured on the APK itself, not the artifact ZIP. Installed
 storage and memory footprint are separate metrics. Do not trade responsiveness,
 idle power or reliability for small APK-size improvements.
 
@@ -73,7 +73,7 @@ Record device, OS, commit, build type, test conditions, raw results and repetiti
 
 | Metric | Proposed target / gate |
 | --- | --- |
-| ARM64 APK | <= 50 MB; CI checks actual APK bytes |
+| ARM64 APK | <= 100 MB; CI checks actual APK bytes |
 | Cold launch to first displayed frame | Median <= 1 s on reference phone; compare against baseline |
 | Tab switch / local touch response | p95 <= 100 ms; exclude Bluetooth round-trip |
 | Animation frame time | At least 95% within the device refresh-period budget during representative interactions |
@@ -96,3 +96,7 @@ or changed hardware behavior blocks promotion of a redesign to master.
 - Direct graphical EQ point editing stays local until Apply. Band selection and slider remain available for accessibility. Preset selection uses backend-provided options; all original profile tools remain reachable.
 - Left/right earbud gesture views with a consistent selection dialog and no additional protocol logic.
 - Dashboard follows the enclosing app theme. No dependencies, network operations, polling or background work added. Performance and hardware testing remain required.
+
+## v0.3.0-dev.2 — Precision Studio
+
+Shared amber/graphite and warm-light palettes, compact technical geometry, system monospace labels, original schematic device artwork and discrete battery and ANC controls. The intro, device picker, pairing screen and connected settings use the same presentation theme. Liberty 4 NC is the primary entry experience; existing other models remain available through an explicit legacy choice. No device registrations, pairing callbacks, permission checks or connection code are removed. The APK budget is now 100 MB per owner direction; runtime targets remain unchanged. No external fonts or graphics dependencies added. Artwork is schematic, not yet validated against physical dimensions.
