@@ -136,17 +136,29 @@ private fun DeviceModelIcon(modifier: Modifier, model: String) {
 
 @Composable
 private fun HeadphonesIcon(modifier: Modifier) {
-    Icon(modifier, painterResource(R.drawable.headphones_24px), stringResource(R.string.headphones))
+    Icon(
+        painter = painterResource(R.drawable.headphones_24px),
+        contentDescription = stringResource(R.string.headphones),
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun EarbudsIcon(modifier: Modifier) {
-    Icon(modifier, painterResource(R.drawable.earbuds_2_24px), stringResource(R.string.earbuds))
+    Icon(
+        painter = painterResource(R.drawable.earbuds_2_24px),
+        contentDescription = stringResource(R.string.earbuds),
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun SpeakerIcon(modifier: Modifier) {
-    Icon(modifier, painterResource(R.drawable.speaker_24px), stringResource(R.string.audio_speaker))
+    Icon(
+        painter = painterResource(R.drawable.speaker_24px),
+        contentDescription = stringResource(R.string.audio_speaker),
+        modifier = modifier,
+    )
 }
 
 @Preview(showBackground = true)

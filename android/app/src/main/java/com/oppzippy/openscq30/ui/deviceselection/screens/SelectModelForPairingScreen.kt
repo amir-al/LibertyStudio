@@ -67,7 +67,10 @@ fun SelectModelForPairingScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(
+                    Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
                     Text("Other supported devices", style = MaterialTheme.typography.headlineSmall)
                     Text(
                         "Liberty Studio is optimized for Liberty 4 NC. These models keep OpenSCQ30 feature coverage.",
