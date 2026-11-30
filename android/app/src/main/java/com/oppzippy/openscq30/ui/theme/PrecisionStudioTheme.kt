@@ -76,7 +76,7 @@ internal fun PrecisionStudioTheme(content: @Composable () -> Unit) {
     val typography = remember(base) {
         base.copy(
             labelSmall = base.labelSmall.copy(fontFamily = FontFamily.Monospace),
-            labelMedium = base.labelMedium.copy(fontFamily = FontFamily.Monospace),
+            labelMedium = base.labelMedium,
             headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
         )
     }

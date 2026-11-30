@@ -8,27 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,12 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
+import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioPickerDialog
 import com.oppzippy.openscq30.ui.theme.StudioValueRow
 
 @Composable
@@ -59,47 +47,14 @@ fun Select(
 ) {
     var isPickerOpen by remember { mutableStateOf(false) }
     if (isPickerOpen) {
-        BasicAlertDialog(onDismissRequest = { isPickerOpen = false }) {
-            Surface(
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.large,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ProvideTextStyle(MaterialTheme.typography.titleLarge) {
-                        Text(
-                            text = name,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 440.dp).selectableGroup().padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            bottom = 16.dp,
-                        ),
-                    ) {
-                        itemsIndexed(options) { index, value ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                    .selectable(selected = selectedIndex == index, role = Role.RadioButton) {
-                                        isPickerOpen = false
-                                        onSelect(index)
-                                    }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                RadioButton(selected = selectedIndex == index, onClick = null)
-                                Text(value, Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        StudioPickerDialog(
+            title = name,
+            options = options,
+            selectedIndex = selectedIndex,
+            onPick = onSelect,
+            onDismiss = { isPickerOpen = false },
+            repeatSelected = true,
+        )
     }
 
     @Composable
@@ -158,11 +113,11 @@ fun ModifiableSelect(
     dialogState?.let { dialog ->
         when (dialog) {
             is ModifiableSelectDialog.AddOption -> {
-                AlertDialog(
+                StudioAlertDialog(
                     onDismissRequest = { dialogState = null },
                     title = { Text(name) },
                     text = {
-                        TextField(
+                        OutlinedTextField(
                             value = dialog.optionName,
                             label = { Text(stringResource(R.string.name)) },
                             onValueChange = { dialogState = dialog.copy(optionName = it) },
@@ -171,24 +126,21 @@ fun ModifiableSelect(
                         )
                     },
                     confirmButton = {
-                        Button(
-                            modifier = Modifier.testTag("modifiableSelectCreate"),
+                        StudioButton(
+                            text = stringResource(
+                                if (options.contains(dialog.optionName)) R.string.replace else R.string.create,
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag("modifiableSelectCreate"),
+                            enabled = dialog.optionName.isNotBlank(),
+                            primary = true,
                             onClick = {
                                 onAddOption(dialog.optionName)
                                 dialogState = null
                             },
-                        ) {
-                            if (!options.contains(dialog.optionName)) {
-                                Text(stringResource(R.string.create))
-                            } else {
-                                Text(stringResource(R.string.replace))
-                            }
-                        }
+                        )
                     },
                     dismissButton = {
-                        Button(onClick = { dialogState = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                        StudioButton(stringResource(R.string.cancel), { dialogState = null }, Modifier.fillMaxWidth())
                     },
                 )
             }
@@ -199,7 +151,7 @@ fun ModifiableSelect(
                 } else {
                     stringResource(R.string.none)
                 }
-                AlertDialog(
+                StudioAlertDialog(
                     onDismissRequest = { dialogState = null },
                     title = { Text(name) },
                     text = { Text(stringResource(R.string.delete_confirm, selectedOptionName)) },
@@ -216,9 +168,7 @@ fun ModifiableSelect(
                         }
                     },
                     dismissButton = {
-                        Button(onClick = { dialogState = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                        StudioButton(stringResource(R.string.cancel), { dialogState = null }, Modifier.fillMaxWidth())
                     },
                 )
             }
@@ -265,7 +215,7 @@ fun MultiSelect(
     var removeOptionConfirmation by remember { mutableStateOf<Int?>(null) }
     removeOptionConfirmation?.let { removeIndex ->
         val optionName = options.getOrElse(removeIndex) { stringResource(R.string.unknown) }
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { removeOptionConfirmation = null },
             title = { Text(name) },
             text = { Text(stringResource(R.string.delete_confirm, optionName)) },
@@ -283,9 +233,11 @@ fun MultiSelect(
                 }
             },
             dismissButton = {
-                Button(onClick = { removeOptionConfirmation = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                StudioButton(
+                    stringResource(R.string.cancel),
+                    { removeOptionConfirmation = null },
+                    Modifier.fillMaxWidth(),
+                )
             },
         )
     }

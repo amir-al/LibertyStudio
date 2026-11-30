@@ -19,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.oppzippy.openscq30.R
@@ -125,70 +124,21 @@ private fun DeviceSettingsNavigationScreen(
     listedScreens.add(Screen.StatusNotification.screenInfo)
     listedScreens.add(Screen.MigrateLegacyEqualizerProfiles.screenInfo)
 
-    // compose navigation does not allow us to use polymorphism with routes, so instead a mapping of
-    // class path to route name is kept
-    val routeNames = listedScreens.associate {
-        Pair(it.baseRoute::class.qualifiedName!!, it.name.translated())
-    }
-
     val navController = rememberNavController()
     PrecisionStudioTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        val backStackEntry = navController.currentBackStackEntryAsState().value
-                        if (backStackEntry != null) {
-                            val routeName =
-                                backStackEntry.destination.route?.let { routeNames[it] }
-                            val settingsCategory = try {
-                                translateCategoryId(backStackEntry.toRoute<Screen.SettingsCategory>().categoryId)
-                            } catch (_: Exception) {
-                                null
-                            }
-                            val editQuickPreset = try {
-                                backStackEntry.toRoute<Screen.EditQuickPreset>().name
-                            } catch (_: Exception) {
-                                null
-                            }
-                            val modelName = translateDeviceModel(connectionStatus.deviceManager.device.model())
-
-                            Text(
-                                routeName ?: settingsCategory ?: editQuickPreset ?: modelName,
-                                style = MaterialTheme.typography.titleLarge,
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                val isAtTopOfStack = !navController.popBackStack()
-                                if (isAtTopOfStack) {
-                                    onBack()
-                                }
-                            },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.arrow_back_24px),
-                                contentDescription = stringResource(R.string.back),
-                            )
-                        }
-                    },
-                )
-            },
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = Screen.ScreenSelection,
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .padding(horizontal = 8.dp),
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-                popEnterTransition = { EnterTransition.None },
-                popExitTransition = { ExitTransition.None },
-            ) {
-                composable<Screen.ScreenSelection> {
+        NavHost(
+            navController = navController,
+            startDestination = Screen.ScreenSelection,
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
+            composable<Screen.ScreenSelection> {
+                StudioDestination(
+                    title = translateDeviceModel(connectionStatus.deviceManager.device.model()),
+                    onBack = { if (!navController.popBackStack()) onBack() },
+                ) {
                     val navigate: (Screen) -> Unit = { screen ->
                         navController.navigate(screen) {
                             popUpTo(Screen.ScreenSelection)
@@ -207,7 +157,12 @@ private fun DeviceSettingsNavigationScreen(
                         CategorySelectionScreen(screens = listedScreens, onNavigation = navigate)
                     }
                 }
-                composable<Screen.SettingsCategory> { backStackEntry ->
+            }
+            composable<Screen.SettingsCategory> { backStackEntry ->
+                StudioDestination(
+                    title = translateCategoryId(backStackEntry.toRoute<Screen.SettingsCategory>().categoryId),
+                    onBack = { if (!navController.popBackStack()) onBack() },
+                ) {
                     val route = backStackEntry.toRoute<Screen.SettingsCategory>()
                     val settings by getSettingsInCategoryFlow(route.categoryId).collectAsState(emptyList())
                     SettingCategoryScreen(
@@ -217,8 +172,13 @@ private fun DeviceSettingsNavigationScreen(
                         setSettings = setSettingValues,
                     )
                 }
+            }
 
-                composable<Screen.QuickPresets> {
+            composable<Screen.QuickPresets> {
+                StudioDestination(
+                    title = Screen.QuickPresets.screenInfo.name.translated(),
+                    onBack = { if (!navController.popBackStack()) onBack() },
+                ) {
                     val quickPresets by quickPresetsFlow.collectAsState(emptyList())
                     QuickPresetsScreen(
                         quickPresets = quickPresets,
@@ -228,8 +188,13 @@ private fun DeviceSettingsNavigationScreen(
                         onDelete = deleteQuickPreset,
                     )
                 }
+            }
 
-                composable<Screen.EditQuickPreset> { backStackEntry ->
+            composable<Screen.EditQuickPreset> { backStackEntry ->
+                StudioDestination(
+                    title = backStackEntry.toRoute<Screen.EditQuickPreset>().name,
+                    onBack = { if (!navController.popBackStack()) onBack() },
+                ) {
                     val route = backStackEntry.toRoute<Screen.EditQuickPreset>()
                     val quickPresets by quickPresetsFlow.collectAsState(emptyList())
                     val quickPreset = quickPresets.find { it.name == route.name }
@@ -243,8 +208,13 @@ private fun DeviceSettingsNavigationScreen(
                         )
                     }
                 }
+            }
 
-                composable<Screen.StatusNotification> {
+            composable<Screen.StatusNotification> {
+                StudioDestination(
+                    title = Screen.StatusNotification.screenInfo.name.translated(),
+                    onBack = { if (!navController.popBackStack()) onBack() },
+                ) {
                     val settings by allSettingsFlow.collectAsState(emptyList())
                     val featuredSettingSlots by featuredSettingSlotsFlow.collectAsState(emptyList())
                     val quickPresets by quickPresetsFlow.collectAsState(emptyList())
@@ -258,8 +228,13 @@ private fun DeviceSettingsNavigationScreen(
                         onQuickPresetSlotChange = onQuickPresetSlotChange,
                     )
                 }
+            }
 
-                composable<Screen.MigrateLegacyEqualizerProfiles> {
+            composable<Screen.MigrateLegacyEqualizerProfiles> {
+                StudioDestination(
+                    title = Screen.MigrateLegacyEqualizerProfiles.screenInfo.name.translated(),
+                    onBack = { if (!navController.popBackStack()) onBack() },
+                ) {
                     val legacyEqualizerProfiles by legacyEqualizerProfilesFlow.collectAsState(emptyList())
                     MigrateLegacyEqualizerProfilesScreen(
                         legacyEqualizerProfiles = legacyEqualizerProfiles,
@@ -267,6 +242,30 @@ private fun DeviceSettingsNavigationScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StudioDestination(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_back_24px),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        androidx.compose.foundation.layout.Box(Modifier.padding(padding).padding(horizontal = 8.dp)) {
+            content()
         }
     }
 }

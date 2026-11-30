@@ -10,17 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +39,7 @@ import com.oppzippy.openscq30.lib.wrapper.Select
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
@@ -75,7 +75,7 @@ private fun QuickPresetsList(
 ) {
     var deleteDialog by remember { mutableStateOf<String?>(null) }
     deleteDialog?.let { currentDeleteDialog ->
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { deleteDialog = null },
             confirmButton = {
                 Button(
@@ -141,29 +141,31 @@ private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
     var isDialogShown by remember { mutableStateOf(false) }
     if (isDialogShown) {
         var name by remember { mutableStateOf("") }
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { isDialogShown = false },
             confirmButton = {
-                Button(
+                StudioButton(
+                    text = stringResource(R.string.create),
                     onClick = {
                         isDialogShown = false
                         onCreate(name)
                     },
-                ) {
-                    Text(stringResource(R.string.create))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = true,
+                    enabled = name.isNotBlank(),
+                )
             },
             dismissButton = {
-                TextButton(onClick = { isDialogShown = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                StudioButton(stringResource(R.string.cancel), { isDialogShown = false }, Modifier.fillMaxWidth())
             },
             title = { Text(stringResource(R.string.create_quick_preset)) },
             text = {
-                TextField(
+                OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             },
         )
@@ -192,7 +194,7 @@ fun EditQuickPresetPage(
 ) {
     var isInfoDialogOpen by remember { mutableStateOf(false) }
     if (isInfoDialogOpen) {
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { isInfoDialogOpen = false },
             confirmButton = {},
             dismissButton = { Button(onClick = { isInfoDialogOpen = false }) { Text(stringResource(R.string.close)) } },

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +54,7 @@ import com.oppzippy.openscq30.ui.devicesettings.Screen
 import com.oppzippy.openscq30.ui.devicesettings.ScreenInfo
 import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
@@ -225,7 +225,7 @@ fun LibertyDashboard(
                                     destructive = true,
                                 )
                                 if (confirmReset) {
-                                    AlertDialog(
+                                    StudioAlertDialog(
                                         onDismissRequest = { confirmReset = false },
                                         title = { Text("Reset gestures?") },
                                         text = { Text("Restore the earbuds' default button configuration.") },
@@ -661,7 +661,7 @@ private fun ChoiceChips(setting: Setting.SelectSetting, onSelect: (String) -> Un
         StudioSegmented(
             options = choices,
             selected = choices.firstOrNull { it.first == setting.value },
-            label = { it.second },
+            label = { if (it.first == "Transportation") "Travel" else it.second },
             onSelect = { onSelect(it.first) },
         )
     } else {

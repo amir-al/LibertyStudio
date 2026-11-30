@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted from PairFree by Omega-Destroyer and contributors, commit e420b72761da69b70a085c4ed8d646415606e825.
-// Components.kt: Panel, AppButton, StepBar, Segmented, SwitchMark, SwitchRow, ValueRow, Text.
+// Components.kt: Panel, AppButton, StepBar, Segmented, SwitchMark, SwitchRow, ValueRow, Text, AppDialog, RadioMark.
 // ConnectedScreen.kt: TabBar. Original license: GPL-3.0-or-later.
 // Adaptation: map Look tokens to existing MaterialTheme; omit other looks and protocol dependencies.
 package com.oppzippy.openscq30.ui.theme
@@ -23,12 +23,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 
 @Composable
 internal fun StudioPanel(
@@ -156,12 +161,12 @@ internal fun <T> StudioSegmented(
                     }
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .background(if (on) c.secondaryContainer else Color.Transparent)
+                            .then(if (on) Modifier.border(1.5.dp, c.primary, shape) else Modifier)
                             .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        StudioInk(labels[index], color = if (on) c.onSecondaryContainer else c.onSurface)
+                        StudioInk(labels[index], color = if (on) c.primary else c.onSurface)
                     }
                 }
             }
@@ -303,7 +308,7 @@ internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, 
                     StudioInk(
                         label(tab),
                         Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         color = if (on) c.primary else c.onSurfaceVariant,
                     )
@@ -401,4 +406,104 @@ internal fun StudioSlider(
             }
         },
     )
+}
+
+@Composable
+internal fun StudioDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(c.surfaceContainerHigh)
+                .border(1.dp, c.outlineVariant, shape)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            StudioInk(title, style = MaterialTheme.typography.titleLarge)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun StudioRadioMark(on: Boolean) {
+    val c = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(20.dp)
+            .border(1.5.dp, if (on) c.primary else c.onSurfaceVariant, CircleShape)
+            .padding(5.dp),
+    ) {
+        if (on) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(c.primary),
+            )
+        }
+    }
+}
+
+/** PairFree PickerDialog adapted to lazy rows for the larger OpenSCQ30 preset catalogues. */
+@Composable
+internal fun StudioPickerDialog(
+    title: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    repeatSelected: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    StudioDialog(title, onDismiss) {
+        LazyColumn(Modifier.heightIn(max = 360.dp).selectableGroup()) {
+            itemsIndexed(options) { index, label ->
+                val selected = index == selectedIndex
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = selected, role = Role.RadioButton) {
+                            onDismiss()
+                            if (!selected || repeatSelected) onPick(index)
+                        }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    StudioRadioMark(selected)
+                    StudioInk(label, Modifier.weight(1f), color = if (selected) colors.primary else colors.onSurface)
+                }
+            }
+        }
+        StudioButton("Close", onDismiss, Modifier.fillMaxWidth())
+    }
+}
+
+/** Slot adapter: existing confirmation callbacks remain in their original screens. */
+@Composable
+internal fun StudioAlertDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit = {},
+) {
+    val c = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
+    Dialog(onDismissRequest = onDismissRequest) {
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainerHigh)
+                .border(1.dp, c.outlineVariant, shape).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleLarge) { title() }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                dismissButton()
+                confirmButton()
+            }
+        }
+    }
 }
