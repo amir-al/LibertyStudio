@@ -65,13 +65,12 @@ internal fun StudioPanel(
     spacing: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.medium
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = 18.dp, vertical = 17.dp),
+            .padding(horizontal = 20.dp, vertical = 19.dp),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
     )
@@ -87,7 +86,6 @@ internal fun StudioButton(
     enabled: Boolean = true,
 ) {
     val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
     val fill = when {
         !enabled -> c.surfaceContainer
         destructive -> c.errorContainer
@@ -102,11 +100,11 @@ internal fun StudioButton(
     }
     Box(
         modifier
-            .heightIn(min = 50.dp)
-            .clip(shape)
+            .heightIn(min = 52.dp)
+            .clip(CircleShape)
             .background(fill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
@@ -151,7 +149,6 @@ internal fun <T> StudioSegmented(
 ) {
     if (options.isEmpty()) return
     val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val labels = options.map { label(it) }
@@ -161,20 +158,21 @@ internal fun <T> StudioSegmented(
             measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width
         } ?: 0
         val perOption = with(density) { maxWidth.toPx() } / options.size
-        val horizontalPadding = with(density) { 24.dp.toPx() }
+        val horizontalPadding = with(density) { 26.dp.toPx() }
         val stacked = density.fontScale > 1.35f || perOption < longest + horizontalPadding
         if (stacked) {
             Column(
-                Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainer).padding(4.dp).selectableGroup(),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .background(c.surfaceContainer).padding(5.dp).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 options.forEachIndexed { index, option ->
                     val on = option == selected
                     Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                        Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(CircleShape)
                             .background(if (on) c.primary else Color.Transparent)
                             .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         StudioInk(
@@ -186,16 +184,17 @@ internal fun <T> StudioSegmented(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainer).padding(4.dp).selectableGroup(),
+                Modifier.fillMaxWidth().clip(CircleShape)
+                    .background(c.surfaceContainer).padding(5.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 options.forEachIndexed { index, option ->
                     val on = option == selected
                     Box(
-                        Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
                             .background(if (on) c.primary else Color.Transparent)
                             .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         StudioInk(
@@ -225,10 +224,10 @@ private fun StudioSwitchMark(on: Boolean, enabled: Boolean = true) {
         else -> c.onSurfaceVariant
     }
     Box(
-        Modifier.size(width = 46.dp, height = 28.dp).clip(CircleShape).background(track).padding(4.dp),
+        Modifier.size(width = 50.dp, height = 30.dp).clip(CircleShape).background(track).padding(4.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(knob))
+        Box(Modifier.size(22.dp).clip(CircleShape).background(knob))
     }
 }
 
@@ -309,7 +308,7 @@ internal fun StudioValueRow(
 ) {
     val c = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().heightIn(min = 54.dp)
+        modifier.fillMaxWidth().heightIn(min = 58.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -382,16 +381,14 @@ internal fun StudioSlider(
 @Composable
 internal fun StudioDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.extraLarge
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
+                .clip(MaterialTheme.shapes.extraLarge)
                 .background(c.surfaceContainerHigh)
-                .border(1.dp, c.outlineVariant, shape)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 22.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             StudioInk(title, style = MaterialTheme.typography.titleLarge)
             content()
@@ -400,6 +397,7 @@ internal fun StudioDialog(title: String, onDismiss: () -> Unit, content: @Compos
 }
 
 @Composable
+private fun StudioRadioMark@Composable
 private fun StudioRadioMark(on: Boolean) {
     val c = MaterialTheme.colorScheme
     Box(

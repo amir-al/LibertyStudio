@@ -3,8 +3,10 @@ package com.oppzippy.openscq30.ui.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -54,13 +56,17 @@ private fun Settings(
     onCopyLogsUnfiltered: () -> Unit,
 ) {
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        StudioPanel(spacing = 4.dp) {
-            Text("Preferences", style = MaterialTheme.typography.labelLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Preferences", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Connection and appearance.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        StudioPanel(spacing = 6.dp) {
             StudioSwitchRow(
                 title = stringResource(R.string.auto_connect),
                 on = autoConnect,
@@ -79,7 +85,6 @@ private fun Settings(
                 selectedIndex = themes.indexOfFirst { it.first == theme },
             )
 
-            // Android 12+ is required for Material You dynamic color. The setting will have no effect otherwise.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 StudioSwitchRow(
                     title = stringResource(R.string.dynamic_color),
@@ -87,27 +92,29 @@ private fun Settings(
                     onChange = onDynamicColorChange,
                 )
                 Text(
-                    "Graphite keeps its own monochrome palette. This preference is retained for legacy surfaces.",
+                    "Graphite keeps its monochrome palette. This preference only affects legacy surfaces.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        StudioPanel {
-            Text("Diagnostics", style = MaterialTheme.typography.labelLarge)
+
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Diagnostics", style = MaterialTheme.typography.headlineSmall)
             Text(
                 "Copy logs when reporting a problem. Unfiltered logs may include device details.",
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StudioButton(
                 text = stringResource(R.string.copy_logs_to_clipboard),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 onClick = onCopyLogs,
             )
             StudioButton(
                 text = stringResource(R.string.copy_logs_to_clipboard_unfiltered),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 onClick = onCopyLogsUnfiltered,
             )
         }

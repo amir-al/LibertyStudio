@@ -205,10 +205,10 @@ jobs:
             ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
             ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.GraphiteVisualCaptureTest
             mkdir -p graphite-screenshots
-            adb exec-out run-as io.github.amir_al.libertystudio.debug cat files/graphite-home.png > "graphite-screenshots/graphite-home-api-${{ matrix.api }}.png"
-            adb exec-out run-as io.github.amir_al.libertystudio.debug cat files/graphite-sound.png > "graphite-screenshots/graphite-sound-api-${{ matrix.api }}.png"
-            test -s "graphite-screenshots/graphite-home-api-${{ matrix.api }}.png"
-            test -s "graphite-screenshots/graphite-sound-api-${{ matrix.api }}.png"
+            for screen in welcome home sound controls device; do
+              adb exec-out run-as io.github.amir_al.libertystudio.debug cat "files/graphite-${screen}.png" > "graphite-screenshots/graphite-${screen}-api-${{ matrix.api }}.png"
+              test -s "graphite-screenshots/graphite-${screen}-api-${{ matrix.api }}.png"
+            done
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

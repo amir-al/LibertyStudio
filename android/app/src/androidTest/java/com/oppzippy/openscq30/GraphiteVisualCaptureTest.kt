@@ -16,15 +16,27 @@ import org.junit.Test
 @HiltAndroidTest
 class GraphiteVisualCaptureTest : OpenSCQ30RootTestBase() {
     @Test
-    fun captureGraphiteHomeAndSound() {
-        addAndConnectToDemoDevice(composeRule, translateDeviceModel("SoundcoreA3947"))
-        composeRule.onNodeWithTag("studioTab:Home").assertIsSelected()
+    fun captureGraphiteJourney() {
+        composeRule.onNodeWithTag("studioDeviceList").assertExists()
         composeRule.waitForIdle()
-        saveScreenshot("graphite-home.png")
+        saveScreenshot("graphite-welcome.png")
 
-        composeRule.onNodeWithTag("studioTab:Sound").performClick().assertIsSelected()
+        addAndConnectToDemoDevice(composeRule, translateDeviceModel("SoundcoreA3947"))
+        captureTab("Home", "graphite-home.png")
+        captureTab("Sound", "graphite-sound.png")
+        captureTab("Controls", "graphite-controls.png")
+        captureTab("Device", "graphite-device.png")
+    }
+
+    private fun captureTab(tab: String, name: String) {
+        val node = composeRule.onNodeWithTag("studioTab:$tab")
+        if (tab == "Home") {
+            node.assertIsSelected()
+        } else {
+            node.performClick().assertIsSelected()
+        }
         composeRule.waitForIdle()
-        saveScreenshot("graphite-sound.png")
+        saveScreenshot(name)
     }
 
     private fun saveScreenshot(name: String) {

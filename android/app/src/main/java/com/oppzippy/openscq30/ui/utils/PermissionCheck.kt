@@ -51,19 +51,19 @@ fun PermissionCheck(
 @Composable
 internal fun StudioPermissionPrompt(prompt: String, onRequest: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
+        Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 34.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("Liberty Studio", style = MaterialTheme.typography.titleMedium)
             Box(
-                Modifier.size(72.dp).clip(RoundedCornerShape(24.dp))
+                Modifier.size(76.dp).clip(RoundedCornerShape(26.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(painterResource(R.drawable.bluetooth_24px), null, Modifier.size(34.dp))
             }
-            Text("Bluetooth access", style = MaterialTheme.typography.headlineLarge)
+            Text("Connect locally", style = MaterialTheme.typography.headlineLarge)
             Text(prompt, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 "Access is used locally to discover and control your saved earbuds.",

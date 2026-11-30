@@ -517,4 +517,39 @@ class StudioComponentsTest {
         val darker = minOf(a.luminance(), b.luminance())
         return (lighter + 0.05f) / (darker + 0.05f)
     }
+
+    @Test
+    fun graphiteLightAndDarkForegroundsRemainReadable() {
+        var lightBackground = Color.Unspecified
+        var lightInk = Color.Unspecified
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = false) {
+                lightBackground = MaterialTheme.colorScheme.background
+                lightInk = MaterialTheme.colorScheme.onBackground
+                Text("Graphite light")
+            }
+        }
+        composeRule.runOnIdle {
+            val a = lightBackground.luminance()
+            val b = lightInk.luminance()
+            val ratio = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+            assertTrue(ratio >= 4.5f)
+        }
+
+        var darkBackground = Color.Unspecified
+        var darkInk = Color.Unspecified
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = true) {
+                darkBackground = MaterialTheme.colorScheme.background
+                darkInk = MaterialTheme.colorScheme.onBackground
+                Text("Graphite dark")
+            }
+        }
+        composeRule.runOnIdle {
+            val a = darkBackground.luminance()
+            val b = darkInk.luminance()
+            val ratio = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+            assertTrue(ratio >= 4.5f)
+        }
+    }
 }

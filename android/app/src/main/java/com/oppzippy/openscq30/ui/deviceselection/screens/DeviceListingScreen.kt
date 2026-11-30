@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -106,13 +105,14 @@ fun DeviceListingScreen(
         LazyColumn(
             modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 18.dp)
                 .testTag("studioDeviceList"),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("Your earbuds", style = MaterialTheme.typography.headlineLarge)
                     Text(
-                        "Private, local control for Liberty 4 NC.",
+                        "Listening controls, without the account.",
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -123,33 +123,33 @@ fun DeviceListingScreen(
                     Column(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                            .padding(horizontal = 22.dp, vertical = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
                                 Text(
                                     "A3947",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Box(
-                                Modifier.clip(RoundedCornerShape(14.dp))
+                            Text(
+                                "Ready to add",
+                                modifier = Modifier.clip(MaterialTheme.shapes.large)
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .padding(horizontal = 11.dp, vertical = 7.dp),
-                            ) {
-                                Text("Ready to add", style = MaterialTheme.typography.labelSmall)
-                            }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
                         }
-                        LibertyArtwork(Modifier.fillMaxWidth().height(142.dp))
+                        LibertyArtwork(Modifier.fillMaxWidth().height(166.dp))
                         Text(
-                            "Noise control, hardware EQ and touch controls — without an account.",
+                            "Noise control · hardware EQ · touch controls",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         StudioButton(
@@ -168,27 +168,29 @@ fun DeviceListingScreen(
                     Text("Loading saved devices…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text("Saved devices", style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = onRefreshClick) { Text("Refresh") }
+                if (primaryDevices.isNotEmpty()) {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("Saved", style = MaterialTheme.typography.titleLarge)
+                            TextButton(onClick = onRefreshClick) { Text("Refresh") }
+                        }
                     }
-                }
-                if (primaryDevices.isEmpty()) {
+                    items(primaryDevices, key = { it.macAddress }) { device ->
+                        SavedDeviceRow(device, { onDeviceClick(device) }, { deviceToUnpair = device })
+                    }
+                } else {
                     item {
                         Text(
-                            "Pair your earbuds in Android Bluetooth settings, then add them here.",
+                            "Pair Liberty 4 NC in Android Bluetooth settings, then add it here.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                items(primaryDevices, key = { it.macAddress }) { device ->
-                    SavedDeviceRow(device, { onDeviceClick(device) }, { deviceToUnpair = device })
-                }
+
                 if (legacyDevices.isNotEmpty()) {
                     item {
                         StudioButton(
@@ -206,7 +208,7 @@ fun DeviceListingScreen(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (primaryDevices.isNotEmpty()) {
                         StudioButton(
                             "Add another device",
@@ -232,38 +234,32 @@ fun DeviceListingScreen(
 
 @Composable
 private fun SavedDeviceRow(device: PairedDevice, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val name = translateDeviceModel(device.model)
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(onClick = onOpen).padding(18.dp),
+            .testTag("studioOpen:$name")
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 18.dp, vertical = 17.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(18.dp))
+            Modifier.size(52.dp).clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painterResource(R.drawable.earbuds_2_24px),
-                contentDescription = null,
-                modifier = Modifier.size(26.dp),
-            )
+            Icon(painterResource(R.drawable.earbuds_2_24px), null, Modifier.size(26.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(translateDeviceModel(device.model), style = MaterialTheme.typography.titleMedium)
+            Text(name, style = MaterialTheme.typography.titleMedium)
             Text(
                 if (device.isDemo) "Demo device" else "Saved locally",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        StudioButton(
-            "Open",
-            onOpen,
-            modifier = Modifier.testTag("studioOpen:${translateDeviceModel(device.model)}"),
-            primary = true,
-        )
+        Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconButton(onClick = onRemove) {
             Icon(painterResource(R.drawable.remove_24px), stringResource(R.string.unpair))
         }

@@ -16,60 +16,61 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Graphite is Liberty Studio's product UI. It deliberately avoids dynamic accent colours:
- * the visual identity stays monochrome while the user's light/dark preference is respected.
+ * one true background, quiet tonal surfaces, bright monochrome actions, and large type.
+ * Nothing/Samsung are visual benchmarks only; no proprietary assets or layouts are copied.
  */
 private val graphiteDark = darkColorScheme(
-    primary = Color(0xFFF4F5F6),
-    onPrimary = Color(0xFF0A0B0D),
-    primaryContainer = Color(0xFF262A2F),
-    onPrimaryContainer = Color(0xFFF5F6F7),
-    secondary = Color(0xFFB8BDC5),
-    onSecondary = Color(0xFF111317),
-    secondaryContainer = Color(0xFF1C2025),
-    onSecondaryContainer = Color(0xFFE7E9EC),
-    background = Color(0xFF08090B),
-    onBackground = Color(0xFFF4F5F6),
-    surface = Color(0xFF08090B),
-    onSurface = Color(0xFFF4F5F6),
-    onSurfaceVariant = Color(0xFF9CA2AB),
-    outline = Color(0xFF555C65),
-    outlineVariant = Color(0xFF272C32),
-    surfaceContainerLowest = Color(0xFF050607),
-    surfaceContainerLow = Color(0xFF101215),
-    surfaceContainer = Color(0xFF15181C),
-    surfaceContainerHigh = Color(0xFF1C2025),
-    surfaceContainerHighest = Color(0xFF252A30),
+    primary = Color(0xFFF6F6F2),
+    onPrimary = Color(0xFF09090B),
+    primaryContainer = Color(0xFF2A2A2E),
+    onPrimaryContainer = Color(0xFFF6F6F2),
+    secondary = Color(0xFFB7B7BD),
+    onSecondary = Color(0xFF111114),
+    secondaryContainer = Color(0xFF1E1E22),
+    onSecondaryContainer = Color(0xFFE7E7EA),
+    background = Color(0xFF080809),
+    onBackground = Color(0xFFF4F4F1),
+    surface = Color(0xFF080809),
+    onSurface = Color(0xFFF4F4F1),
+    onSurfaceVariant = Color(0xFFA3A3AA),
+    outline = Color(0xFF55555D),
+    outlineVariant = Color(0xFF2B2B30),
+    surfaceContainerLowest = Color(0xFF050506),
+    surfaceContainerLow = Color(0xFF111113),
+    surfaceContainer = Color(0xFF17171A),
+    surfaceContainerHigh = Color(0xFF1D1D21),
+    surfaceContainerHighest = Color(0xFF27272C),
 )
 
 private val graphiteLight = lightColorScheme(
-    primary = Color(0xFF111317),
-    onPrimary = Color(0xFFF8F8F7),
-    primaryContainer = Color(0xFFE5E7E9),
-    onPrimaryContainer = Color(0xFF111317),
-    secondary = Color(0xFF575D65),
+    primary = Color(0xFF111113),
+    onPrimary = Color(0xFFF9F9F6),
+    primaryContainer = Color(0xFFDFDFDC),
+    onPrimaryContainer = Color(0xFF111113),
+    secondary = Color(0xFF5C5C63),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFECEEF0),
-    onSecondaryContainer = Color(0xFF202328),
-    background = Color(0xFFF7F7F5),
-    onBackground = Color(0xFF111317),
-    surface = Color(0xFFF7F7F5),
-    onSurface = Color(0xFF111317),
-    onSurfaceVariant = Color(0xFF626870),
-    outline = Color(0xFF858B93),
-    outlineVariant = Color(0xFFD8DBDE),
+    secondaryContainer = Color(0xFFE8E8E5),
+    onSecondaryContainer = Color(0xFF1B1B1E),
+    background = Color(0xFFF6F6F2),
+    onBackground = Color(0xFF111113),
+    surface = Color(0xFFF6F6F2),
+    onSurface = Color(0xFF111113),
+    onSurfaceVariant = Color(0xFF66666D),
+    outline = Color(0xFF8A8A90),
+    outlineVariant = Color(0xFFD8D8D4),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF0F1F1),
-    surfaceContainer = Color(0xFFE9EAEB),
-    surfaceContainerHigh = Color(0xFFE2E4E5),
-    surfaceContainerHighest = Color(0xFFD9DCDE),
+    surfaceContainerLow = Color(0xFFEEEEEA),
+    surfaceContainer = Color(0xFFE8E8E4),
+    surfaceContainerHigh = Color(0xFFE1E1DD),
+    surfaceContainerHighest = Color(0xFFD8D8D4),
 )
 
 private val graphiteShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(30.dp),
+    extraLarge = RoundedCornerShape(38.dp),
 )
 
 @Composable
@@ -78,15 +79,15 @@ internal fun GraphiteStudioTheme(darkTheme: Boolean? = null, content: @Composabl
     val base = MaterialTheme.typography
     val typography = remember(base) {
         base.copy(
-            displaySmall = base.displaySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp),
-            headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp),
-            headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp),
-            headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-            titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            displaySmall = base.displaySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1.1).sp),
+            headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.75).sp),
+            headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.45).sp),
+            headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+            titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
             titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
-            labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.25.sp),
-            labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.35.sp),
+            labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
+            labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+            labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
         )
     }
     MaterialTheme(
@@ -97,7 +98,6 @@ internal fun GraphiteStudioTheme(darkTheme: Boolean? = null, content: @Composabl
     )
 }
 
-/** Compatibility alias while the old Precision Studio call sites are migrated. */
 @Composable
 internal fun PrecisionStudioTheme(content: @Composable () -> Unit) {
     GraphiteStudioTheme(content = content)

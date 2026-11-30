@@ -2,6 +2,7 @@
 
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -110,9 +112,14 @@ private fun QuickPresetsList(
                 )
             }
             items(quickPresets) { preset ->
-                StudioPanel {
+                Column(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(preset.name, style = MaterialTheme.typography.titleLarge)
                             Text(
                                 "${preset.fields.count { it.isEnabled }} saved controls",
@@ -120,11 +127,7 @@ private fun QuickPresetsList(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        StudioButton(
-                            "Use",
-                            { onActivate(preset.name) },
-                            primary = true,
-                        )
+                        StudioButton("Use", { onActivate(preset.name) }, primary = true)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StudioButton(

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,7 +52,7 @@ fun SelectDeviceForPairingScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(if (model == LIBERTY_MODEL) "Pair earbuds" else translateDeviceModel(model)) },
+                title = { Text(if (model == LIBERTY_MODEL) "Connect" else translateDeviceModel(model)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(painterResource(R.drawable.arrow_back_24px), stringResource(R.string.back))
@@ -64,35 +63,32 @@ fun SelectDeviceForPairingScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.padding(innerPadding).padding(horizontal = 18.dp).fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (model == LIBERTY_MODEL) {
                 item {
-                    Column(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text("Bring Liberty 4 NC close", style = MaterialTheme.typography.headlineMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Find your earbuds", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "Pair them in Android Bluetooth settings first. Liberty Studio will then find the saved device.",
+                            "Keep Liberty 4 NC nearby and pair them once in Android Bluetooth settings.",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        LibertyArtwork(Modifier.fillMaxWidth().height(118.dp))
                     }
                 }
+                item { LibertyArtwork(Modifier.fillMaxWidth().height(156.dp)) }
             }
 
             item {
                 Column(
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                         .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     StudioSwitchRow(stringResource(R.string.demo_mode), isDemoMode, onDemoModeChange)
                     Text(
                         if (isDemoMode) {
-                            "Simulated settings only. No physical Bluetooth commands are sent."
+                            "Simulated earbuds. No physical Bluetooth connection."
                         } else {
                             "Leave off when connecting real earbuds."
                         },
@@ -102,7 +98,12 @@ fun SelectDeviceForPairingScreen(
                 }
             }
 
-            item { Text(if (isDemoMode) "Demo device" else "Available", style = MaterialTheme.typography.titleLarge) }
+            item {
+                Text(
+                    if (isDemoMode) "Demo device" else "Available devices",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
 
             if (devices == null) {
                 item {
@@ -120,7 +121,7 @@ fun SelectDeviceForPairingScreen(
                     Column(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text("Nothing found yet", style = MaterialTheme.typography.titleMedium)
                         Text(
@@ -135,18 +136,19 @@ fun SelectDeviceForPairingScreen(
                     Row(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .clickable { onDescriptorSelected(descriptor) }.padding(18.dp),
+                            .clickable { onDescriptorSelected(descriptor) }
+                            .padding(horizontal = 18.dp, vertical = 17.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Box(
-                            Modifier.size(50.dp).clip(RoundedCornerShape(17.dp))
+                            Modifier.size(50.dp).clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(painterResource(R.drawable.bluetooth_24px), null, Modifier.size(24.dp))
                         }
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(descriptor.name, style = MaterialTheme.typography.titleMedium)
                             Text(
                                 if (isDemoMode) "Simulated device" else descriptor.macAddress,
@@ -154,7 +156,7 @@ fun SelectDeviceForPairingScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text("›", style = MaterialTheme.typography.titleLarge)
+                        Text("›", style = MaterialTheme.typography.headlineSmall)
                     }
                 }
             }

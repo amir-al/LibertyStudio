@@ -1,6 +1,7 @@
 package com.oppzippy.openscq30.ui.devicesettings.screens.categoryoverrides
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,7 +41,6 @@ import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.devicesettings.composables.Equalizer
 import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
-import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
 
@@ -203,32 +205,39 @@ private fun PresetCard(
     onSelected: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    StudioPanel(
-        Modifier.selectable(selected = isSelected, role = Role.RadioButton) { onSelected(index) },
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(
+                if (isSelected) colors.surfaceContainerHigh else colors.surfaceContainerLow,
+            )
+            .selectable(selected = isSelected, role = Role.RadioButton) { onSelected(index) }
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(localizedOption, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.width(112.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(localizedOption, style = MaterialTheme.typography.titleMedium)
             if (isSelected) {
-                Icon(
-                    painterResource(R.drawable.check_circle_24px),
-                    contentDescription = stringResource(R.string.selected),
-                    tint = colors.onSurface,
-                )
+                Text("Active", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
         ReadOnlyEqualizer(
-            modifier = Modifier.fillMaxWidth().height(64.dp),
-            color = if (isSelected) colors.primary else colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f).height(48.dp),
+            color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
             bands = equalizer.bandHz,
             values = volumeAdjustments,
             minValue = equalizer.min,
             maxValue = equalizer.max,
             fractionDigits = equalizer.fractionDigits,
+            strokeWidthDp = 1.dp,
         )
+        if (isSelected) {
+            Icon(
+                painterResource(R.drawable.check_circle_24px),
+                contentDescription = stringResource(R.string.selected),
+                tint = colors.onSurface,
+            )
+        }
     }
 }
 
