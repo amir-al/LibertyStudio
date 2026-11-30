@@ -133,6 +133,6 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                 }
             }
         }
-    }
+        }
     }
 }

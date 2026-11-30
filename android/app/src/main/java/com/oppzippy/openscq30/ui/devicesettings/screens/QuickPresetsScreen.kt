@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +52,7 @@ fun QuickPresetsScreen(
     onDelete: (String) -> Unit,
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = { CreateQuickPresetFloatingButton(onCreate = onCreate) },
     ) { innerPadding ->
         Box(Modifier.padding(innerPadding)) {
@@ -89,9 +89,7 @@ private fun QuickPresetsList(
                 )
             },
             dismissButton = {
-                TextButton(onClick = { deleteDialog = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                StudioButton(stringResource(R.string.cancel), { deleteDialog = null }, Modifier.fillMaxWidth())
             },
             title = { Text(stringResource(R.string.delete_quick_preset)) },
             text = { Text(stringResource(R.string.delete_confirm, currentDeleteDialog)) },
@@ -99,16 +97,34 @@ private fun QuickPresetsList(
     }
 
     if (quickPresets.isNotEmpty()) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Text("Listening scenes", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Recall several earbud settings at once.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             items(quickPresets) { preset ->
-                StudioPanel(Modifier.padding(vertical = 6.dp)) {
-                    Text(preset.name, style = MaterialTheme.typography.titleMedium)
-                    StudioButton(
-                        stringResource(R.string.activate),
-                        { onActivate(preset.name) },
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = true,
-                    )
+                StudioPanel {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(preset.name, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                "${preset.fields.count { it.isEnabled }} saved controls",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        StudioButton(
+                            "Use",
+                            { onActivate(preset.name) },
+                            primary = true,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StudioButton(
                             stringResource(R.string.edit),
@@ -126,11 +142,18 @@ private fun QuickPresetsList(
             }
         }
     } else {
-        StudioPanel(Modifier.padding(vertical = 12.dp)) {
-            Text(stringResource(R.string.no_quick_presets), style = MaterialTheme.typography.titleMedium)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.bolt_24px),
+                contentDescription = null,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+            Text("No listening scenes yet", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Save your current earbud settings as a named preset to switch configurations later.",
-                style = MaterialTheme.typography.bodyMedium,
+                "Create a preset to save a group of settings for travel, work or quiet listening.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -182,8 +205,8 @@ private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
             )
         },
         text = { Text(stringResource(R.string.create_quick_preset)) },
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
     )
 }
 

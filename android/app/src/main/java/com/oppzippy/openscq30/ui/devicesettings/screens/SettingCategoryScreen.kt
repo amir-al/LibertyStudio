@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -64,7 +63,7 @@ import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
-import com.oppzippy.openscq30.ui.utils.LabeledSwitch
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
 import com.oppzippy.openscq30.ui.utils.MultiSelect
 import com.oppzippy.openscq30.ui.utils.OptionalSelect
@@ -203,7 +202,7 @@ internal fun StudioSettingRow(settingId: String, setting: Setting, setSetting: (
 
 @Composable
 private fun Toggle(name: String, isEnabled: Boolean, onChange: (Boolean) -> Unit) {
-    LabeledSwitch(name, isEnabled, onChange)
+    StudioSwitchRow(name, isEnabled, onChange)
 }
 
 @Composable
@@ -495,7 +494,10 @@ private fun TimeOfDay(name: String, time: LocalTime, onChange: (LocalTime) -> Un
     ) {
         Text(name)
         rememberTimePickerState()
-        Button(
+        val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        val formattedTime = time.format(formatter)
+        StudioButton(
+            formattedTime,
             onClick = {
                 timePickerState = TimePickerState(
                     initialHour = time.hour,
@@ -503,24 +505,20 @@ private fun TimeOfDay(name: String, time: LocalTime, onChange: (LocalTime) -> Un
                     is24Hour = userPrefers24HourTime,
                 )
             },
-        ) {
-            val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-            val formattedTime = time.format(formatter)
-            Text(formattedTime)
-        }
+        )
 
         timePickerState?.let { currentTimePickerState ->
             TimePickerDialog(
                 onDismissRequest = { timePickerState = null },
                 confirmButton = {
-                    Button(
+                    StudioButton(
+                        stringResource(R.string.confirm),
                         onClick = {
                             onChange(LocalTime.of(currentTimePickerState.hour, currentTimePickerState.minute))
                             timePickerState = null
                         },
-                    ) {
-                        Text(stringResource(R.string.confirm))
-                    }
+                        primary = true,
+                    )
                 },
                 title = { Text(name) },
             ) {
