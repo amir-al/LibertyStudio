@@ -82,6 +82,7 @@ jobs:
               "$ui"/devicesettings/screens/MigrateLegacyEqualizerProfilesScreen.kt|\
               "$ui"/deviceselection/screens/AppInfoScreen.kt|\
               "$ui"/settings/Settings.kt|\
+              "$ui"/settings/SettingsPage.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\

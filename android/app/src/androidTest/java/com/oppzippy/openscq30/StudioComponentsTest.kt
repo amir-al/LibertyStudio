@@ -45,9 +45,11 @@ import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingS
 import com.oppzippy.openscq30.ui.devicesettings.Screen
 import com.oppzippy.openscq30.ui.devicesettings.StudioDestination
 import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
+import com.oppzippy.openscq30.ui.devicesettings.screens.MigrateLegacyEqualizerProfilesScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.PresetPicker
 import com.oppzippy.openscq30.ui.devicesettings.screens.QuickPresetsScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
+import com.oppzippy.openscq30.ui.theme.GraphiteStudioTheme
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
@@ -452,5 +454,67 @@ class StudioComponentsTest {
             swipe(start = center, end = Offset(width * 0.8f, center.y))
         }
         composeRule.runOnIdle { assertTrue(value.floatValue > 0f) }
+    }
+
+    @Test
+    fun graphiteLightThemeMaintainsReadableForegrounds() {
+        var background = Color.Unspecified
+        var foreground = Color.Unspecified
+        var surface = Color.Unspecified
+        var surfaceForeground = Color.Unspecified
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = false) {
+                background = MaterialTheme.colorScheme.background
+                foreground = MaterialTheme.colorScheme.onBackground
+                surface = MaterialTheme.colorScheme.surfaceContainerLow
+                surfaceForeground = MaterialTheme.colorScheme.onSurface
+                Text("Graphite light")
+            }
+        }
+        composeRule.runOnIdle {
+            assertTrue(contrastRatio(background, foreground) >= 4.5f)
+            assertTrue(contrastRatio(surface, surfaceForeground) >= 4.5f)
+        }
+    }
+
+    @Test
+    fun graphiteDarkThemeMaintainsReadableForegrounds() {
+        var background = Color.Unspecified
+        var foreground = Color.Unspecified
+        var surface = Color.Unspecified
+        var surfaceForeground = Color.Unspecified
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = true) {
+                background = MaterialTheme.colorScheme.background
+                foreground = MaterialTheme.colorScheme.onBackground
+                surface = MaterialTheme.colorScheme.surfaceContainerLow
+                surfaceForeground = MaterialTheme.colorScheme.onSurface
+                Text("Graphite dark")
+            }
+        }
+        composeRule.runOnIdle {
+            assertTrue(contrastRatio(background, foreground) >= 4.5f)
+            assertTrue(contrastRatio(surface, surfaceForeground) >= 4.5f)
+        }
+    }
+
+    @Test
+    fun emptyLegacyMigrationExplainsState() {
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = true) {
+                MigrateLegacyEqualizerProfilesScreen(
+                    legacyEqualizerProfiles = emptyList(),
+                    onMigrateLegacyEqualizerProfile = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Nothing to migrate").assertIsDisplayed()
+        composeRule.onNodeWithText("No legacy equalizer profiles were found on this device.").assertIsDisplayed()
+    }
+
+    private fun contrastRatio(a: Color, b: Color): Float {
+        val lighter = maxOf(a.luminance(), b.luminance())
+        val darker = minOf(a.luminance(), b.luminance())
+        return (lighter + 0.05f) / (darker + 0.05f)
     }
 }
