@@ -162,7 +162,8 @@ internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (Stri
         label = { (value, label) ->
             when (value) {
                 "NoiseCanceling" -> "ANC"
-                "Transparency" -> "Ambient"
+                "Transparency" -> "Aware"
+                "Normal" -> "Off"
                 else -> label
             }
         },
