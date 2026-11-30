@@ -2,6 +2,7 @@
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,13 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -121,11 +121,10 @@ fun LibertyDashboard(
                     }
 
                     StudioPage.Sound -> {
-                        item { PageHeading("Sound", "Shape the way you listen.") }
+                        item { PageHeading("Sound") }
                         item {
                             StudioCard {
                                 SectionHeader("Sound profile")
-                                EqSummary(state)
                                 PresetPicker(state["presetEqualizerProfile"]) { value ->
                                     setSettings(listOf("presetEqualizerProfile" to value.toValue()))
                                 }
@@ -154,7 +153,7 @@ fun LibertyDashboard(
 
                     StudioPage.Controls -> {
                         item {
-                            PageHeading("Controls", "Make every touch yours.")
+                            PageHeading("Touch controls")
                             SidePicker(controlSide) { controlSide = it }
                         }
                         item {
@@ -182,7 +181,7 @@ fun LibertyDashboard(
                     }
 
                     StudioPage.Device -> {
-                        item { PageHeading("Device", "Everything else, in one place.") }
+                        item { PageHeading("Device") }
                         item {
                             QuickControls(
                                 state,
@@ -209,8 +208,13 @@ fun LibertyDashboard(
                         item {
                             Text("All device settings", style = MaterialTheme.typography.titleLarge)
                         }
-                        items(screens) { screen ->
-                            SettingsLink(screen) { onNavigation(screen.baseRoute) }
+                        item {
+                            StudioCard(spacing = 2.dp) {
+                                screens.forEachIndexed { index, screen ->
+                                    if (index > 0) HorizontalDivider()
+                                    SettingsLink(screen) { onNavigation(screen.baseRoute) }
+                                }
+                            }
                         }
                     }
                 }
@@ -221,11 +225,13 @@ fun LibertyDashboard(
 }
 
 @Composable
-private fun PageHeading(title: String, subtitle: String) {
-    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
-        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+private fun PageHeading(title: String) {
+    Text(
+        title,
+        modifier = Modifier.padding(vertical = 4.dp),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.SemiBold,
+    )
 }
 
 @Composable
@@ -262,11 +268,11 @@ private fun StudioHero(state: Map<String, Setting>) {
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
-                    Text("Connected", style = MaterialTheme.typography.labelSmall)
+                    Text("Session", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
-        LibertyArtwork(Modifier.fillMaxWidth().height(116.dp))
+        LibertyArtwork(Modifier.fillMaxWidth().height(88.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BatteryTile(
                 "Left",
@@ -274,13 +280,13 @@ private fun StudioHero(state: Map<String, Setting>) {
                 Modifier.weight(1f),
                 charging = (state["isChargingLeft"] as? Setting.InformationSetting)?.value == "Yes",
             )
+            BatteryTile("Case", state["caseBatteryLevel"], Modifier.weight(1f))
             BatteryTile(
                 "Right",
                 state["batteryLevelRight"],
                 Modifier.weight(1f),
                 charging = (state["isChargingRight"] as? Setting.InformationSetting)?.value == "Yes",
             )
-            BatteryTile("Case", state["caseBatteryLevel"], Modifier.weight(1f))
         }
         val missingBattery = listOf("batteryLevelLeft", "batteryLevelRight", "caseBatteryLevel").any {
             batteryFraction((state[it] as? Setting.InformationSetting)?.value) == null
@@ -461,21 +467,16 @@ private fun QuickControls(state: Map<String, Setting>, ids: List<String>, onWrit
 
 @Composable
 private fun SettingsLink(screen: ScreenInfo, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Icon(painterResource(screen.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(screen.name.translated(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text("›", style = MaterialTheme.typography.headlineSmall)
-        }
+        Icon(painterResource(screen.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(screen.name.translated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -541,17 +542,26 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
 
 @Composable
 private fun ChoiceChips(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
-    val choices = setting.setting.options.zip(setting.setting.localizedOptions)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        choices.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { (value, label) ->
-                    FilterChip(
-                        modifier = Modifier.weight(1f),
-                        selected = value == setting.value,
-                        onClick = { if (value != setting.value) onSelect(value) },
-                        label = { Text(label) },
-                    )
+    val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
+    if (choices.size in 2..3) {
+        StudioSegmented(
+            options = choices,
+            selected = choices.firstOrNull { it.first == setting.value },
+            label = { it.second },
+            onSelect = { onSelect(it.first) },
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            choices.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (value, label) ->
+                        FilterChip(
+                            modifier = Modifier.weight(1f),
+                            selected = value == setting.value,
+                            onClick = { if (value != setting.value) onSelect(value) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
         }

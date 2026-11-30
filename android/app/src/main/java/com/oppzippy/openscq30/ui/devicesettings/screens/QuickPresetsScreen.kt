@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +125,14 @@ private fun QuickPresetsList(
             }
         }
     } else {
-        Text(stringResource(R.string.no_quick_presets))
+        StudioPanel(Modifier.padding(vertical = 12.dp)) {
+            Text(stringResource(R.string.no_quick_presets), style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Save your current earbud settings as a named preset to switch configurations later.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -162,12 +169,18 @@ private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
         )
     }
 
-    FloatingActionButton(onClick = { isDialogShown = true }) {
-        Icon(
-            painter = painterResource(R.drawable.add_24px),
-            contentDescription = stringResource(R.string.create),
-        )
-    }
+    ExtendedFloatingActionButton(
+        onClick = { isDialogShown = true },
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.add_24px),
+                contentDescription = stringResource(R.string.create),
+            )
+        },
+        text = { Text(stringResource(R.string.create_quick_preset)) },
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
 }
 
 @Composable

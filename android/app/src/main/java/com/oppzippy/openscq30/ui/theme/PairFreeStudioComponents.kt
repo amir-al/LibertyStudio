@@ -60,7 +60,7 @@ internal fun StudioPanel(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(16.dp),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
     )
@@ -127,7 +127,7 @@ internal fun <T> StudioSegmented(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    primary: Boolean = true,
+    primary: Boolean = false,
 ) {
     val c = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
@@ -163,7 +163,7 @@ internal fun <T> StudioSegmented(
                         },
                     )
                     .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 StudioInk(
@@ -253,7 +253,7 @@ internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, 
                 Box(
                     Modifier
                         .weight(1f)
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = 48.dp)
                         .selectable(selected = on, role = Role.Tab) { onSelect(tab) },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -266,7 +266,7 @@ internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, 
                     )
                     StudioInk(
                         label(tab),
-                        Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
+                        Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
                         color = if (on) c.primary else c.onSurfaceVariant,

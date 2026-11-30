@@ -109,7 +109,7 @@ fun DeviceListingScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    "Your listening studio.",
+                    "Your earbuds",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -122,14 +122,18 @@ fun DeviceListingScreen(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
-                        LibertyArtwork(Modifier.fillMaxWidth().height(150.dp))
+                        LibertyArtwork(Modifier.fillMaxWidth().height(112.dp))
                         Text(
                             "Noise control · Sound profiles · Touch controls",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         StudioButton(
-                            text = if (primaryDevices.size == 1) "Open controls" else "Add Liberty 4 NC",
+                            text = if (primaryDevices.size == 1) {
+                                if (primaryDevices.single().isDemo) "Open demo controls" else "Open controls"
+                            } else {
+                                "Add Liberty 4 NC"
+                            },
                             primary = true,
                             modifier = Modifier.fillMaxWidth().then(
                                 if (primaryDevices.size == 1) Modifier else Modifier.testTag("studioAddDevice"),
@@ -169,7 +173,7 @@ fun DeviceListingScreen(
                         )
                     }
                 }
-                items(primaryDevices) { device ->
+                items(primaryDevices, key = { it.macAddress }) { device ->
                     SavedDeviceRow(device, { onDeviceClick(device) }, { deviceToUnpair = device })
                 }
                 if (legacyDevices.isNotEmpty()) {

@@ -122,7 +122,12 @@ private fun DeviceSelectionContent(
                     model = screen.model,
                     isDemoMode = isDemoMode,
                     devices = devicesValue,
-                    onDemoModeChange = { isDemoMode = it },
+                    onDemoModeChange = {
+                        if (isDemoMode != it) {
+                            devices.value = null
+                            isDemoMode = it
+                        }
+                    },
                     onDescriptorSelected = {
                         viewModel.pair(
                             activity = activity,

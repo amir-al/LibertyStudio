@@ -71,6 +71,7 @@ jobs:
               "$ui"/theme/PairFreeStudioComponents.kt|\
               "$ui"/utils/Select.kt|\
               "$ui"/utils/LabeledSwitch.kt|\
+              "$ui"/utils/PermissionCheck.kt|\
               "$ui"/devicesettings/screens/SettingCategoryScreen.kt|\
               "$ui"/devicesettings/screens/StatusNotificationScreen.kt|\
               "$ui"/devicesettings/composables/Equalizer.kt|\

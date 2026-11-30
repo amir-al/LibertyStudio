@@ -30,6 +30,7 @@ import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Select
+import com.oppzippy.openscq30.ui.utils.StudioPermissionPrompt
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -170,5 +171,18 @@ class StudioComponentsTest {
         composeRule.runOnIdle {
             assertEquals(listOf("windNoiseSuppression" to true.toValue()), writes)
         }
+    }
+
+    @Test
+    fun permissionPromptKeepsRequestCallback() {
+        var requests = 0
+        composeRule.setContent {
+            MaterialTheme {
+                StudioPermissionPrompt("Bluetooth permission is required", onRequest = { requests++ })
+            }
+        }
+        composeRule.onNodeWithText("Bluetooth permission is required").assertIsDisplayed()
+        composeRule.onNodeWithTag("studioPermissionRequest").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals(1, requests) }
     }
 }

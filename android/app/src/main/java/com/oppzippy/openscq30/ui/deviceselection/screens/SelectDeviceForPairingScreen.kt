@@ -25,6 +25,7 @@ import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.lib.wrapper.ConnectionDescriptor
 import com.oppzippy.openscq30.ui.deviceselection.components.AddDeviceCard
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Loading
 
@@ -42,7 +43,12 @@ fun SelectDeviceForPairingScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(text = stringResource(id = R.string.select_x, translateDeviceModel(model)))
+                    Text(
+                        text = if (model == LIBERTY_MODEL) "Connect Liberty 4 NC" else {
+                            stringResource(id = R.string.select_x, translateDeviceModel(model))
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -65,7 +71,7 @@ fun SelectDeviceForPairingScreen(
                 if (model == LIBERTY_MODEL) {
                     item {
                         Text("CONNECT / A3947", style = MaterialTheme.typography.labelMedium)
-                        LibertyArtwork(Modifier.fillMaxWidth().height(120.dp))
+                        LibertyArtwork(Modifier.fillMaxWidth().height(88.dp))
                         Text(
                             "Choose your earbuds. If missing, pair them in Android Bluetooth settings first.",
                             style = MaterialTheme.typography.bodyMedium,
@@ -73,11 +79,22 @@ fun SelectDeviceForPairingScreen(
                     }
                 }
                 item {
-                    LabeledSwitch(
-                        label = stringResource(R.string.demo_mode),
-                        isChecked = isDemoMode,
-                        onCheckedChange = { onDemoModeChange(it) },
-                    )
+                    StudioPanel(spacing = 4.dp) {
+                        LabeledSwitch(
+                            label = stringResource(R.string.demo_mode),
+                            isChecked = isDemoMode,
+                            onCheckedChange = onDemoModeChange,
+                        )
+                        Text(
+                            if (isDemoMode) {
+                                "Simulated earbuds. No physical Bluetooth connection."
+                            } else {
+                                "Enable only to preview controls without earbuds."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 if (devices != null) {
                     if (devices.isEmpty()) {

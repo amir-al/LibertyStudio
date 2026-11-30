@@ -6,9 +6,10 @@ import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,11 +62,11 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxWidth()
-                    .padding(20.dp, 20.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
                 ) {
                     StudioPanel {
                         Text("Liberty Studio", style = MaterialTheme.typography.headlineMedium)
@@ -99,6 +101,7 @@ private fun HtmlText(text: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val customLinkifyTextView = remember { TextView(context) }
 
+    val linkColor = MaterialTheme.colorScheme.primary.toArgb()
     val font = LocalTextStyle.current
     val color = LocalContentColor.current.convert(ColorSpaces.Srgb)
     val alpha = (color.alpha * 255).toInt()
@@ -109,6 +112,7 @@ private fun HtmlText(text: String, modifier: Modifier = Modifier) {
     AndroidView(modifier = modifier, factory = { customLinkifyTextView }) { textView ->
         textView.textSize = font.fontSize.value
         textView.setTextColor((alpha shl 24) or (red shl 16) or (green shl 8) or blue)
+        textView.setLinkTextColor(linkColor)
         val html = Html.fromHtml(text, Html.FROM_HTML_MODE_COMPACT)
         textView.text = html
         textView.movementMethod = LinkMovementMethod.getInstance()
