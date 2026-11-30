@@ -97,6 +97,8 @@ or changed hardware behavior blocks promotion of a redesign to master.
 - Left/right earbud gesture views with a consistent selection dialog and no additional protocol logic.
 - Dashboard follows the enclosing app theme. No dependencies, network operations, polling or background work added. Performance and hardware testing remain required.
 
-## v0.3.0-dev.2 — Precision Studio
+## v0.3.0 — Precision Studio
 
 Shared amber/graphite and warm-light palettes, compact technical geometry, system monospace labels, original schematic device artwork and discrete battery and ANC controls. The intro, device picker, pairing screen and connected settings use the same presentation theme. Liberty 4 NC is the primary entry experience; existing other models remain available through an explicit legacy choice. No device registrations, pairing callbacks, permission checks or connection code are removed. The APK budget is now 100 MB per owner direction; runtime targets remain unchanged. No external fonts or graphics dependencies added. Artwork is schematic, not yet validated against physical dimensions.
+
+The development candidate `680d19e` passed all eight CI runs, with a 41,541,958-byte ARM64 APK, verified signature and no direct INTERNET permission. At the owner's request, it was merged into master following automated validation. Version name is now 0.3.0 and version code is 1035 (above the candidate's 1034). Physical v0.3 validation, visual inspection, accessibility and runtime benchmarking remain open; this is a debug development baseline, not a production release.
