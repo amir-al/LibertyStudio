@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedIconButton
@@ -221,17 +220,15 @@ fun MultiSelect(
             title = { Text(name) },
             text = { Text(stringResource(R.string.delete_confirm, optionName)) },
             confirmButton = {
-                Button(
+                StudioButton(
+                    text = stringResource(R.string.delete),
                     onClick = {
-                        // this should always be true since the remove button will only show when onRemove is not null
-                        if (onRemove != null) {
-                            onRemove(removeIndex)
-                        }
+                        onRemove?.invoke(removeIndex)
                         removeOptionConfirmation = null
                     },
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    destructive = true,
+                )
             },
             dismissButton = {
                 StudioButton(

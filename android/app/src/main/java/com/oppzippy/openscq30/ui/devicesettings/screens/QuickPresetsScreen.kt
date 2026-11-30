@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -198,7 +197,9 @@ fun EditQuickPresetPage(
         StudioAlertDialog(
             onDismissRequest = { isInfoDialogOpen = false },
             confirmButton = {},
-            dismissButton = { Button(onClick = { isInfoDialogOpen = false }) { Text(stringResource(R.string.close)) } },
+            dismissButton = {
+                StudioButton(stringResource(R.string.close), { isInfoDialogOpen = false }, Modifier.fillMaxWidth())
+            },
             title = { Text(stringResource(R.string.load_current_settings)) },
             text = { Text(stringResource(R.string.load_current_settings_help)) },
         )

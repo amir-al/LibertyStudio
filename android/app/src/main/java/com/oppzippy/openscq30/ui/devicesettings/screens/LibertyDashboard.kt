@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
+import com.oppzippy.openscq30.lib.wrapper.QuickPreset
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
@@ -82,6 +83,9 @@ fun LibertyDashboard(
     settings: List<Pair<String, Setting>>,
     setSettings: (List<Pair<String, Value>>) -> Unit,
     onNavigation: (Screen) -> Unit,
+    demoSession: Boolean? = null,
+    quickPresets: List<QuickPreset> = emptyList(),
+    onActivatePreset: (String) -> Unit = {},
 ) {
     val state = remember(settings) { settings.toMap() }
     val categories = remember(screens) {
@@ -114,7 +118,7 @@ fun LibertyDashboard(
                 }
                 when (page) {
                     StudioPage.Home -> {
-                        item { StudioHero(state) }
+                        item { StudioHero(state, demoSession) }
                         item {
                             NoisePanel(
                                 state = state,
@@ -123,7 +127,20 @@ fun LibertyDashboard(
                             )
                         }
                         item {
-                            SettingsLink(Screen.QuickPresets.screenInfo) { onNavigation(Screen.QuickPresets) }
+                            StudioCard(spacing = 4.dp) {
+                                SectionHeader("Quick presets") { onNavigation(Screen.QuickPresets) }
+                                if (quickPresets.isEmpty()) {
+                                    Text("Create a preset to recall a group of settings.")
+                                } else {
+                                    quickPresets.take(3).forEach { preset ->
+                                        StudioButton(
+                                            preset.name,
+                                            { onActivatePreset(preset.name) },
+                                            Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+                            }
                         }
                         if ("equalizer" in categories) {
                             item {
@@ -324,7 +341,7 @@ private fun PageHeading(title: String) {
 }
 
 @Composable
-private fun StudioHero(state: Map<String, Setting>) {
+private fun StudioHero(state: Map<String, Setting>, demoSession: Boolean?) {
     StudioCard {
         Row(
             Modifier.fillMaxWidth(),
@@ -352,12 +369,21 @@ private fun StudioHero(state: Map<String, Setting>) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(
-                        painterResource(R.drawable.bluetooth_24px),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                    if (demoSession != true) {
+                        Icon(
+                            painterResource(R.drawable.bluetooth_24px),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Text(
+                        when (demoSession) {
+                            true -> "Demo mode"
+                            false -> "Connected"
+                            null -> "Session"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
                     )
-                    Text("Session", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

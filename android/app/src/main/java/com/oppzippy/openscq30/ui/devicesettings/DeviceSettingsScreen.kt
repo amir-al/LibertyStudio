@@ -2,6 +2,7 @@ package com.oppzippy.openscq30.ui.devicesettings
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -61,11 +62,13 @@ fun DeviceSettingsScreen(
     onQuickPresetLoadCurrentSettings: (String) -> Unit,
     legacyEqualizerProfilesFlow: Flow<List<LegacyEqualizerProfile>>,
     onMigrateLegacyEqualizerProfile: (LegacyEqualizerProfile) -> Unit,
+    demoSession: Boolean? = null,
 ) {
     when (connectionStatus) {
         is ConnectionStatus.Connected -> {
             DeviceSettingsNavigationScreen(
                 connectionStatus = connectionStatus,
+                demoSession = demoSession,
                 onBack = onBack,
                 setSettingValues = setSettingValues,
                 allSettingsFlow = allSettingsFlow,
@@ -98,6 +101,7 @@ fun DeviceSettingsScreen(
 @Composable
 private fun DeviceSettingsNavigationScreen(
     connectionStatus: ConnectionStatus.Connected,
+    demoSession: Boolean?,
     onBack: () -> Unit = {},
     setSettingValues: (settingValues: List<Pair<String, Value>>) -> Unit,
     categoryIdsFlow: Flow<List<String>>,
@@ -138,6 +142,7 @@ private fun DeviceSettingsNavigationScreen(
                 StudioDestination(
                     title = translateDeviceModel(connectionStatus.deviceManager.device.model()),
                     onBack = { if (!navController.popBackStack()) onBack() },
+                    demoSession = demoSession,
                 ) {
                     val navigate: (Screen) -> Unit = { screen ->
                         navController.navigate(screen) {
@@ -147,11 +152,15 @@ private fun DeviceSettingsNavigationScreen(
                     }
                     if (connectionStatus.deviceManager.device.model() == "SoundcoreA3947") {
                         val settings by allSettingsFlow.collectAsState(emptyList())
+                        val presets by quickPresetsFlow.collectAsState(emptyList())
                         LibertyDashboard(
                             screens = listedScreens,
                             settings = settings,
                             setSettings = setSettingValues,
                             onNavigation = navigate,
+                            demoSession = demoSession,
+                            quickPresets = presets,
+                            onActivatePreset = activateQuickPreset,
                         )
                     } else {
                         CategorySelectionScreen(screens = listedScreens, onNavigation = navigate)
@@ -162,6 +171,7 @@ private fun DeviceSettingsNavigationScreen(
                 StudioDestination(
                     title = translateCategoryId(backStackEntry.toRoute<Screen.SettingsCategory>().categoryId),
                     onBack = { if (!navController.popBackStack()) onBack() },
+                    demoSession = demoSession,
                 ) {
                     val route = backStackEntry.toRoute<Screen.SettingsCategory>()
                     val settings by getSettingsInCategoryFlow(route.categoryId).collectAsState(emptyList())
@@ -178,6 +188,7 @@ private fun DeviceSettingsNavigationScreen(
                 StudioDestination(
                     title = Screen.QuickPresets.screenInfo.name.translated(),
                     onBack = { if (!navController.popBackStack()) onBack() },
+                    demoSession = demoSession,
                 ) {
                     val quickPresets by quickPresetsFlow.collectAsState(emptyList())
                     QuickPresetsScreen(
@@ -194,6 +205,7 @@ private fun DeviceSettingsNavigationScreen(
                 StudioDestination(
                     title = backStackEntry.toRoute<Screen.EditQuickPreset>().name,
                     onBack = { if (!navController.popBackStack()) onBack() },
+                    demoSession = demoSession,
                 ) {
                     val route = backStackEntry.toRoute<Screen.EditQuickPreset>()
                     val quickPresets by quickPresetsFlow.collectAsState(emptyList())
@@ -214,6 +226,7 @@ private fun DeviceSettingsNavigationScreen(
                 StudioDestination(
                     title = Screen.StatusNotification.screenInfo.name.translated(),
                     onBack = { if (!navController.popBackStack()) onBack() },
+                    demoSession = demoSession,
                 ) {
                     val settings by allSettingsFlow.collectAsState(emptyList())
                     val featuredSettingSlots by featuredSettingSlotsFlow.collectAsState(emptyList())
@@ -234,6 +247,7 @@ private fun DeviceSettingsNavigationScreen(
                 StudioDestination(
                     title = Screen.MigrateLegacyEqualizerProfiles.screenInfo.name.translated(),
                     onBack = { if (!navController.popBackStack()) onBack() },
+                    demoSession = demoSession,
                 ) {
                     val legacyEqualizerProfiles by legacyEqualizerProfilesFlow.collectAsState(emptyList())
                     MigrateLegacyEqualizerProfilesScreen(
@@ -248,11 +262,27 @@ private fun DeviceSettingsNavigationScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun StudioDestination(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun StudioDestination(
+    title: String,
+    onBack: () -> Unit,
+    demoSession: Boolean? = null,
+    content: @Composable () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+                title = {
+                    Column {
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        if (demoSession == true) {
+                            Text(
+                                "Demo mode · simulated settings",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

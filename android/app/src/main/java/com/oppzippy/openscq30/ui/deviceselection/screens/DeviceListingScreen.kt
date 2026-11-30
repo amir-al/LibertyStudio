@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -184,12 +183,11 @@ fun DeviceListingScreen(
             }
             item {
                 if (primaryDevices.isNotEmpty()) {
-                    OutlinedButton(
-                        onClick = onAddDeviceClick,
+                    StudioButton(
+                        "Add another device",
+                        onAddDeviceClick,
                         modifier = Modifier.fillMaxWidth().testTag("studioAddDevice"),
-                    ) {
-                        Text("Add another device")
-                    }
+                    )
                 }
                 TextButton(
                     onClick = onOtherModelsClick,
