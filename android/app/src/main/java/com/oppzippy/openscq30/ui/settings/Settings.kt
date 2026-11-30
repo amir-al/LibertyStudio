@@ -21,6 +21,7 @@ import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.theme.ThemeType
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Select
@@ -56,15 +57,15 @@ private fun Settings(
     Column(
         Modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         StudioPanel(spacing = 4.dp) {
             Text("Preferences", style = MaterialTheme.typography.labelLarge)
-            LabeledSwitch(
-                label = stringResource(R.string.auto_connect),
-                isChecked = autoConnect,
-                onCheckedChange = { onAutoConnectChange(it) },
+            StudioSwitchRow(
+                title = stringResource(R.string.auto_connect),
+                on = autoConnect,
+                onChange = onAutoConnectChange,
             )
 
             val themes = listOf(
@@ -81,10 +82,15 @@ private fun Settings(
 
             // Android 12+ is required for Material You dynamic color. The setting will have no effect otherwise.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                LabeledSwitch(
-                    label = stringResource(R.string.dynamic_color),
-                    isChecked = dynamicColorEnabled,
-                    onCheckedChange = { onDynamicColorChange(it) },
+                StudioSwitchRow(
+                    title = stringResource(R.string.dynamic_color),
+                    on = dynamicColorEnabled,
+                    onChange = onDynamicColorChange,
+                )
+                Text(
+                    "Graphite keeps its own monochrome palette. This preference is retained for legacy surfaces.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
