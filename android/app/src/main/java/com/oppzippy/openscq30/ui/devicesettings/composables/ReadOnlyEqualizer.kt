@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
 import java.math.BigDecimal
-import java.math.MathContext
 
 @Composable
 fun ReadOnlyEqualizer(
@@ -40,7 +39,7 @@ fun ReadOnlyEqualizer(
         } else {
             stringResource(
                 R.string.khz,
-                BigDecimal(bandHz.toInt()).scaleByPowerOfTen(-3).round(MathContext(1)).toPlainString(),
+                BigDecimal(bandHz.toInt()).scaleByPowerOfTen(-3).stripTrailingZeros().toPlainString(),
             )
         }
     }.withIndex().joinToString(separator = ", ") { (index, bandHz) ->
@@ -49,10 +48,11 @@ fun ReadOnlyEqualizer(
 
     Canvas(modifier, contentDescription) {
         val strokeWidth = strokeWidthDp.toPx()
-        val left = strokeWidth
-        val right = (size.width - strokeWidth).coerceAtLeast(left)
-        val top = strokeWidth
-        val bottom = (size.height - strokeWidth).coerceAtLeast(top)
+        val inset = if (selectedBand != null) strokeWidth * 3f else strokeWidth
+        val left = inset
+        val right = (size.width - inset).coerceAtLeast(left)
+        val top = inset
+        val bottom = (size.height - inset).coerceAtLeast(top)
         val range = (maxValue - minValue).toFloat()
         fun x(index: Int) = left + (right - left) * index / (values.size - 1)
         fun y(value: Short) = bottom - (bottom - top) * (value.coerceIn(minValue, maxValue) - minValue) / range
