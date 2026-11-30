@@ -37,102 +37,101 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
         dynamicColor = prefersDynamicColor(),
     ) {
         GraphiteStudioTheme(darkTheme = darkTheme) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            Box(Modifier.safeDrawingPadding()) {
-                if (viewModel.version2BreakingChangesMessage.shouldShow.collectAsState(false).value) {
-                    WhatsNew(
-                        messageHtml = stringResource(R.string.version_2_breaking_changes),
-                        onClose = { viewModel.version2BreakingChangesMessage.setShown() },
-                    )
-                }
-
-                val connectionStatus by viewModel.connectionStatusFlow.collectAsState()
-                var selectedDevice by remember { mutableStateOf<PairedDevice?>(null) }
-                var matchedDevice by remember { mutableStateOf<PairedDevice?>(null) }
-                var verifiedSession by remember { mutableStateOf<Pair<DeviceConnectionManager, Boolean>?>(null) }
-                LaunchedEffect(connectionStatus) {
-                    when (val status = connectionStatus) {
-                        is ConnectionStatus.Connecting -> {
-                            matchedDevice = selectedDevice?.takeIf { it.macAddress == status.macAddress }
-                            verifiedSession = null
-                        }
-
-                        is ConnectionStatus.Connected -> {
-                            if (verifiedSession?.first !== status.deviceManager) {
-                                verifiedSession = matchedDevice?.let { status.deviceManager to it.isDemo }
-                            }
-                            selectedDevice = null
-                            matchedDevice = null
-                        }
-
-                        ConnectionStatus.AwaitingConnection -> {
-                            matchedDevice = null
-                            verifiedSession = null
-                        }
-
-                        ConnectionStatus.Disconnected -> {
-                            selectedDevice = null
-                            matchedDevice = null
-                            verifiedSession = null
-                        }
-                    }
-                }
-
-                val isConnected =
-                    connectionStatus is ConnectionStatus.Connected || connectionStatus is ConnectionStatus.Connecting
-                BackHandler(enabled = isConnected) {
-                    viewModel.stopDeviceService()
-                }
-                if (isConnected) {
-                    val deviceSettings = viewModel.deviceSettingsManager.collectAsState().value
-                    if (deviceSettings != null) {
-                        DeviceSettingsScreen(
-                            connectionStatus = connectionStatus,
-                            demoSession = (connectionStatus as? ConnectionStatus.Connected)?.let { status ->
-                                verifiedSession?.takeIf { it.first === status.deviceManager }?.second
-                            },
-                            onBack = { viewModel.stopDeviceService() },
-                            setSettingValues = { deviceSettings.setSettingValues(it) },
-                            allSettingsFlow = deviceSettings.allSettingsFlow,
-                            categoryIdsFlow = deviceSettings.categoryIdsFlow,
-                            getSettingsInCategoryFlow = { deviceSettings.getSettingsInCategoryFlow(it) },
-                            quickPresetSlotsFlow = deviceSettings.quickPresetSlots,
-                            onQuickPresetSlotChange = { index, name ->
-                                deviceSettings.setQuickPresetSlot(index, name)
-                            },
-                            quickPresetsFlow = deviceSettings.quickPresetsFlow,
-                            activateQuickPreset = { deviceSettings.activateQuickPreset(it) },
-                            createQuickPreset = { deviceSettings.createQuickPreset(it) },
-                            deleteQuickPreset = { deviceSettings.deleteQuickPreset(it) },
-                            toggleQuickPresetSetting = { name: String, settingId: String, enabled: Boolean ->
-                                deviceSettings.toggleQuickPresetSetting(name, settingId, enabled)
-                            },
-                            featuredSettingSlotsFlow = deviceSettings.featuredSettingSlots,
-                            onFeaturedSettingSlotChange = { index, name ->
-                                deviceSettings.setFeaturedSettingSlot(index, name)
-                            },
-                            onQuickPresetLoadCurrentSettings = { deviceSettings.createQuickPreset(it) },
-                            legacyEqualizerProfilesFlow = deviceSettings.legacyEqualizerProfilesFlow,
-                            onMigrateLegacyEqualizerProfile = { deviceSettings.migrateLegacyEqualizerProfile(it) },
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                Box(Modifier.safeDrawingPadding()) {
+                    if (viewModel.version2BreakingChangesMessage.shouldShow.collectAsState(false).value) {
+                        WhatsNew(
+                            messageHtml = stringResource(R.string.version_2_breaking_changes),
+                            onClose = { viewModel.version2BreakingChangesMessage.setShown() },
                         )
-                    } else {
-                        Loading()
                     }
-                } else {
-                    DeviceSelectionScreen(
-                        onDeviceSelected = {
-                            selectedDevice = it
-                            matchedDevice = null
-                            verifiedSession = null
-                            viewModel.selectDevice(it.macAddress)
-                        },
-                    )
+
+                    val connectionStatus by viewModel.connectionStatusFlow.collectAsState()
+                    var selectedDevice by remember { mutableStateOf<PairedDevice?>(null) }
+                    var matchedDevice by remember { mutableStateOf<PairedDevice?>(null) }
+                    var verifiedSession by remember { mutableStateOf<Pair<DeviceConnectionManager, Boolean>?>(null) }
+                    LaunchedEffect(connectionStatus) {
+                        when (val status = connectionStatus) {
+                            is ConnectionStatus.Connecting -> {
+                                matchedDevice = selectedDevice?.takeIf { it.macAddress == status.macAddress }
+                                verifiedSession = null
+                            }
+
+                            is ConnectionStatus.Connected -> {
+                                if (verifiedSession?.first !== status.deviceManager) {
+                                    verifiedSession = matchedDevice?.let { status.deviceManager to it.isDemo }
+                                }
+                                selectedDevice = null
+                                matchedDevice = null
+                            }
+
+                            ConnectionStatus.AwaitingConnection -> {
+                                matchedDevice = null
+                                verifiedSession = null
+                            }
+
+                            ConnectionStatus.Disconnected -> {
+                                selectedDevice = null
+                                matchedDevice = null
+                                verifiedSession = null
+                            }
+                        }
+                    }
+
+                    val isConnected =
+                        connectionStatus is ConnectionStatus.Connected || connectionStatus is ConnectionStatus.Connecting
+                    BackHandler(enabled = isConnected) {
+                        viewModel.stopDeviceService()
+                    }
+                    if (isConnected) {
+                        val deviceSettings = viewModel.deviceSettingsManager.collectAsState().value
+                        if (deviceSettings != null) {
+                            DeviceSettingsScreen(
+                                connectionStatus = connectionStatus,
+                                demoSession = (connectionStatus as? ConnectionStatus.Connected)?.let { status ->
+                                    verifiedSession?.takeIf { it.first === status.deviceManager }?.second
+                                },
+                                onBack = { viewModel.stopDeviceService() },
+                                setSettingValues = { deviceSettings.setSettingValues(it) },
+                                allSettingsFlow = deviceSettings.allSettingsFlow,
+                                categoryIdsFlow = deviceSettings.categoryIdsFlow,
+                                getSettingsInCategoryFlow = { deviceSettings.getSettingsInCategoryFlow(it) },
+                                quickPresetSlotsFlow = deviceSettings.quickPresetSlots,
+                                onQuickPresetSlotChange = { index, name ->
+                                    deviceSettings.setQuickPresetSlot(index, name)
+                                },
+                                quickPresetsFlow = deviceSettings.quickPresetsFlow,
+                                activateQuickPreset = { deviceSettings.activateQuickPreset(it) },
+                                createQuickPreset = { deviceSettings.createQuickPreset(it) },
+                                deleteQuickPreset = { deviceSettings.deleteQuickPreset(it) },
+                                toggleQuickPresetSetting = { name: String, settingId: String, enabled: Boolean ->
+                                    deviceSettings.toggleQuickPresetSetting(name, settingId, enabled)
+                                },
+                                featuredSettingSlotsFlow = deviceSettings.featuredSettingSlots,
+                                onFeaturedSettingSlotChange = { index, name ->
+                                    deviceSettings.setFeaturedSettingSlot(index, name)
+                                },
+                                onQuickPresetLoadCurrentSettings = { deviceSettings.createQuickPreset(it) },
+                                legacyEqualizerProfilesFlow = deviceSettings.legacyEqualizerProfilesFlow,
+                                onMigrateLegacyEqualizerProfile = { deviceSettings.migrateLegacyEqualizerProfile(it) },
+                            )
+                        } else {
+                            Loading()
+                        }
+                    } else {
+                        DeviceSelectionScreen(
+                            onDeviceSelected = {
+                                selectedDevice = it
+                                matchedDevice = null
+                                verifiedSession = null
+                                viewModel.selectDevice(it.macAddress)
+                            },
+                        )
+                    }
                 }
-            }
-        }
         }
     }
 }

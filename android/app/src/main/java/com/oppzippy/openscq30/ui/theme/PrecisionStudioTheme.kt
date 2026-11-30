@@ -73,10 +73,7 @@ private val graphiteShapes = Shapes(
 )
 
 @Composable
-internal fun GraphiteStudioTheme(
-    darkTheme: Boolean? = null,
-    content: @Composable () -> Unit,
-) {
+internal fun GraphiteStudioTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
     val dark = darkTheme ?: (MaterialTheme.colorScheme.background.luminance() < 0.5f)
     val base = MaterialTheme.typography
     val typography = remember(base) {

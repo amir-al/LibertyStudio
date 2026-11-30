@@ -376,8 +376,17 @@ private fun GraphiteBottomBar(selected: StudioPage, onSelect: (StudioPage) -> Un
             StudioPage.entries.forEach { page ->
                 val on = page == selected
                 Column(
-                    Modifier.weight(1f).heightIn(min = 58.dp).clip(RoundedCornerShape(19.dp))
-                        .background(if (on) c.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent)
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 58.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(
+                            if (on) {
+                                c.surfaceContainerHighest
+                            } else {
+                                androidx.compose.ui.graphics.Color.Transparent
+                            },
+                        )
                         .testTag("studioTab:${page.label}")
                         .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(page) },
                     horizontalAlignment = Alignment.CenterHorizontally,
