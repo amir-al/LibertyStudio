@@ -3,8 +3,8 @@ package com.oppzippy.openscq30.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -110,8 +110,10 @@ internal fun PrecisionStudioTheme(
         )
     }
     MaterialTheme(colorScheme = colors, shapes = graphiteShapes, typography = typography) {
-        CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
-            ProvideTextStyle(typography.bodyLarge.copy(color = Color.Unspecified), content)
-        }
+        CompositionLocalProvider(
+            LocalContentColor provides colors.onSurface,
+            LocalTextStyle provides typography.bodyLarge.copy(color = Color.Unspecified),
+            content = content,
+        )
     }
 }

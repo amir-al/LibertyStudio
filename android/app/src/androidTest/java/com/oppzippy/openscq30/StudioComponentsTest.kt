@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -314,7 +315,7 @@ class StudioComponentsTest {
             }
         }
         composeRule.onNodeWithTag("studioTab:Sound").performClick()
-        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText("Custom curve"))
+        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasTestTag("studioEqGain"))
         composeRule.onNodeWithTag("studioEqGain").performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
         composeRule.runOnIdle { assertEquals(emptyList<Pair<String, Value>>(), writes) }
         composeRule.onNodeWithTag("studioTab:Controls").performClick()
@@ -527,7 +528,48 @@ class StudioComponentsTest {
                 ),
                 "NoiseCanceling",
             ),
-            "volumeAdjustments" to Setting.EqualizerSetting(metadata, false, List<Short>(8) { 0 }),
+            "noiseCancelingMode" to Setting.SelectSetting(
+                Select(listOf("Manual", "Adaptive", "Transportation"), listOf("Manual", "Adaptive", "Travel")),
+                "Adaptive",
+            ),
+            "adaptiveNoiseCanceling" to Setting.InformationSetting("3/5", "3/5"),
+            "environmentDetection" to Setting.ToggleSetting(true),
+            "windNoiseSuppression" to Setting.ToggleSetting(false),
+            "batteryLevelLeft" to Setting.InformationSetting("4/5", "4/5"),
+            "batteryLevelRight" to Setting.InformationSetting("4/5", "4/5"),
+            "caseBatteryLevel" to Setting.InformationSetting("3/5", "3/5"),
+            "volumeAdjustments" to Setting.EqualizerSetting(
+                metadata,
+                false,
+                listOf<Short>(20, 10, 0, -10, 0, 15, 5, 0),
+            ),
+            "presetEqualizerProfile" to Setting.PresetEqualizerProfileSelect(
+                metadata,
+                Select(listOf("signature", "bass"), listOf("Soundcore Signature", "Bass")),
+                listOf(List<Short>(8) { 0 }, listOf<Short>(30, 20, 10, 0, 0, 0, 0, 0)),
+                "signature",
+            ),
+            "leftSinglePress" to Setting.OptionalSelectSetting(
+                Select(listOf("play", "next"), listOf("Play / Pause", "Next track")),
+                "play",
+            ),
+            "leftDoublePress" to Setting.OptionalSelectSetting(
+                Select(listOf("play", "next"), listOf("Play / Pause", "Next track")),
+                "next",
+            ),
+            "leftTriplePress" to Setting.OptionalSelectSetting(
+                Select(listOf("volume"), listOf("Volume up")),
+                "volume",
+            ),
+            "leftLongPress" to Setting.OptionalSelectSetting(
+                Select(listOf("noise"), listOf("Noise control")),
+                "noise",
+            ),
+            "autoPlayPause" to Setting.ToggleSetting(true),
+            "wearingTone" to Setting.ToggleSetting(false),
+            "lowBatteryPrompt" to Setting.ToggleSetting(true),
+            "limitHighVolume" to Setting.ToggleSetting(false),
+            "resetButtonsToDefault" to Setting.Action(),
         )
         composeRule.setContent {
             PrecisionStudioTheme(dark = dark.value) {
