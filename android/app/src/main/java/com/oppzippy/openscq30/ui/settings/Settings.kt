@@ -79,7 +79,12 @@ private fun Settings(
                 selectedIndex = themes.indexOfFirst { it.first == theme },
             )
 
-            // Android 12+ is required for Material You dynamic color. The setting will have no effect otherwise.
+            Text(
+                "Graphite uses a consistent app palette. Your system or light/dark choice is respected.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            // Preserve the existing preference for other surfaces, including widgets.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 LabeledSwitch(
                     label = stringResource(R.string.dynamic_color),

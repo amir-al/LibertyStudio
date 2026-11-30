@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.deviceselection.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +38,7 @@ import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.lib.wrapper.PairedDevice
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
 import com.oppzippy.openscq30.ui.theme.StudioButton
 
 internal const val LIBERTY_MODEL = "SoundcoreA3947"
@@ -62,7 +61,7 @@ fun DeviceListingScreen(
     var deviceToUnpair by remember { mutableStateOf<PairedDevice?>(null) }
 
     deviceToUnpair?.let { device ->
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { deviceToUnpair = null },
             title = { Text(stringResource(R.string.unpair_device)) },
             text = { Text(stringResource(R.string.unpairing_from_device_name, translateDeviceModel(device.model))) },
@@ -84,7 +83,7 @@ fun DeviceListingScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("LIBERTY / STUDIO", style = MaterialTheme.typography.labelLarge)
+                    Text("Liberty Studio", style = MaterialTheme.typography.titleMedium)
                 },
                 actions = {
                     IconButton(onClick = onInfoClick) {
@@ -104,9 +103,9 @@ fun DeviceListingScreen(
         ) {
             item {
                 Text(
-                    "AUDIO CONTROL / A3947",
+                    "Local audio control",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     "Your earbuds",
@@ -121,13 +120,12 @@ fun DeviceListingScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
-                            LibertyArtwork(Modifier.fillMaxWidth().height(112.dp))
+                            LibertyArtwork(Modifier.fillMaxWidth().height(158.dp))
                             Text(
-                                "Noise control · Sound profiles · Touch controls",
+                                "Make every listen yours.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -153,7 +151,7 @@ fun DeviceListingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("SAVED DEVICES", style = MaterialTheme.typography.labelMedium)
+                        Text("Saved devices", style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = onRefreshClick) { Text("Refresh") }
                     }
                 }
@@ -196,7 +194,7 @@ fun DeviceListingScreen(
                     Text("Other models")
                 }
                 Text(
-                    "LOCAL CONTROL / NO ACCOUNT REQUIRED",
+                    "Private by design · No account required",
                     modifier = Modifier.padding(vertical = 12.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -211,9 +209,11 @@ private fun SavedDeviceRow(device: PairedDevice, onOpen: () -> Unit, onRemove: (
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (device.model == LIBERTY_MODEL) {
+                LibertyArtwork(Modifier.fillMaxWidth().height(100.dp))
+            }
             Text(translateDeviceModel(device.model), style = MaterialTheme.typography.titleMedium)
             Text(
                 if (device.isDemo) "Demo device" else device.macAddress,

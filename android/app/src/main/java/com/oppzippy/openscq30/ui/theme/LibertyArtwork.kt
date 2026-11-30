@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -58,27 +60,46 @@ private val caseAccent = path(
 )
 
 @Composable
-internal fun LibertyArtwork(modifier: Modifier = Modifier) {
+internal fun LibertyArtwork(modifier: Modifier = Modifier, showCase: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Canvas(modifier) {
         val ratio = minOf(size.width / 300f, size.height / 96f)
         if (ratio <= 0f) return@Canvas
         translate((size.width - 300f * ratio) / 2f, (size.height - 96f * ratio) / 2f) {
             scale(ratio, ratio, pivot = Offset.Zero) {
-                val outline = Stroke(1.5f)
+                val outline = Stroke(0.7f)
+                val shell = Brush.linearGradient(
+                    listOf(Color(0xFF55555C), Color(0xFF232329), Color(0xFF111114)),
+                    start = Offset(18f, 5f),
+                    end = Offset(80f, 90f),
+                )
                 for (i in 0..1) {
-                    translate(if (i == 0) 2f else 298f, 0f) {
+                    val left = if (showCase) 2f else 44f
+                    translate(if (i == 0) left else 300f - left, 0f) {
                         scale(if (i == 0) 1f else -1f, 1f, pivot = Offset.Zero) {
-                            drawPath(budOutline, colors.surfaceContainerHigh)
-                            drawPath(budOutline, colors.onSurfaceVariant, style = outline)
+                            drawPath(budOutline, shell)
+                            drawPath(budOutline, Color(0xFF777780), style = outline)
+                            drawCircle(Color(0xFF101014), 9f, Offset(35f, 40f))
+                            drawCircle(Color(0xFF62626A), 9f, Offset(35f, 40f), style = outline)
+                            drawLine(Color(0xFF66666F), Offset(56f, 53f), Offset(56f, 78f), 1f)
                         }
                     }
                 }
-                translate(90f, 0f) {
-                    drawPath(caseOutline, colors.surfaceContainerHigh)
-                    drawPath(caseOutline, colors.onSurfaceVariant, style = outline)
-                    drawPath(caseHighlight, colors.onSurfaceVariant, style = Stroke(1f))
-                    drawPath(caseAccent, colors.primary)
+                if (showCase) {
+                    translate(90f, 0f) {
+                        drawPath(
+                            caseOutline,
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF55555D), Color(0xFF25252B), Color(0xFF111114)),
+                                startY = 4f,
+                                endY = 92f,
+                            ),
+                        )
+                        drawPath(caseOutline, Color(0xFF777780), style = outline)
+                        drawPath(caseHighlight, Color(0xFF909098), style = Stroke(1f))
+                        drawPath(caseAccent, Color(0xFF44444B))
+                        drawCircle(colors.primary, 1.7f, Offset(60f, 68f))
+                    }
                 }
             }
         }

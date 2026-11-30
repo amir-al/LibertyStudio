@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,9 +23,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
@@ -156,16 +169,55 @@ private fun StudioChoice(
 @Composable
 internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
     val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
-    StudioSegmented(
-        options = choices,
-        selected = choices.firstOrNull { it.first == setting.value },
-        label = { (value, label) ->
-            when (value) {
-                "NoiseCanceling" -> "ANC"
-                "Transparency" -> "Ambient"
-                else -> label
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 250.dp || LocalDensity.current.fontScale > 1.3f) {
+            StudioSegmented(
+                options = choices,
+                selected = choices.firstOrNull { it.first == setting.value },
+                label = { (value, label) ->
+                    if (value == "NoiseCanceling") "ANC" else if (value == "Transparency") "Ambient" else label
+                },
+                onSelect = { onSelect(it.first) },
+                primary = true,
+            )
+        } else {
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                choices.forEach { (value, label) ->
+                    val selected = value == setting.value
+                    val ink = if (selected) colors.onPrimary else colors.onSurface
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 76.dp).clip(MaterialTheme.shapes.medium)
+                            .background(if (selected) colors.primary else colors.surfaceContainerHigh)
+                            .selectable(selected, role = Role.RadioButton) { if (!selected) onSelect(value) }
+                            .padding(horizontal = 4.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            painterResource(
+                                when (value) {
+                                    "NoiseCanceling" -> R.drawable.equalizer_24px
+                                    "Transparency" -> R.drawable.visibility_24px
+                                    else -> R.drawable.earbuds_2_24px
+                                },
+                            ),
+                            contentDescription = null,
+                            tint = ink,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Text(
+                            if (value == "NoiseCanceling") "ANC" else if (value == "Transparency") "Ambient" else label,
+                            color = ink,
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
-        },
-        onSelect = { onSelect(it.first) },
-    )
+        }
+    }
 }

@@ -74,8 +74,8 @@ fun SelectDeviceForPairingScreen(
             ) {
                 if (model == LIBERTY_MODEL) {
                     item {
-                        Text("CONNECT / A3947", style = MaterialTheme.typography.labelMedium)
-                        LibertyArtwork(Modifier.fillMaxWidth().height(88.dp))
+                        LibertyArtwork(Modifier.fillMaxWidth().height(142.dp))
+                        Text("Find your earbuds", style = MaterialTheme.typography.headlineMedium)
                         Text(
                             "Choose your earbuds. If missing, pair them in Android Bluetooth settings first.",
                             style = MaterialTheme.typography.bodyMedium,

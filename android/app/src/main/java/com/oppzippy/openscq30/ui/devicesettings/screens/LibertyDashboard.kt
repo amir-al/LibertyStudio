@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,18 +14,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,12 +40,16 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,11 +74,11 @@ import com.oppzippy.openscq30.ui.theme.StudioTabBar
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private enum class StudioPage(val label: String) {
-    Home("Home"),
-    Sound("Sound"),
-    Controls("Controls"),
-    Device("Device"),
+private enum class StudioPage(val label: String, val icon: Int) {
+    Home("Home", R.drawable.earbuds_2_24px),
+    Sound("Sound", R.drawable.equalizer_24px),
+    Controls("Controls", R.drawable.counter_1_24px),
+    Device("Device", R.drawable.settings_24px),
 }
 
 /** A3947-only presentation. Every hardware write uses the existing setting callback. */
@@ -107,7 +113,7 @@ fun LibertyDashboard(
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("studioPage"),
                 state = rememberLazyListState(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(8.dp, 8.dp, 8.dp, 20.dp),
+                contentPadding = PaddingValues(8.dp, 4.dp, 8.dp, 20.dp),
             ) {
                 if (state.isEmpty()) {
                     item {
@@ -124,6 +130,23 @@ fun LibertyDashboard(
                                 onWrite = { id, value -> setSettings(listOf(id to value)) },
                                 onDetails = null,
                             )
+                        }
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                DashboardShortcut(
+                                    "Equalizer",
+                                    R.drawable.equalizer_24px,
+                                    Modifier.weight(1f),
+                                ) { pageName = StudioPage.Sound.name }
+                                DashboardShortcut(
+                                    "Gestures",
+                                    R.drawable.counter_1_24px,
+                                    Modifier.weight(1f),
+                                ) { pageName = StudioPage.Controls.name }
+                            }
                         }
                         item {
                             StudioCard(spacing = 4.dp) {
@@ -152,7 +175,7 @@ fun LibertyDashboard(
                     }
 
                     StudioPage.Sound -> {
-                        item { PageHeading("Sound") }
+                        item { PageHeading("Equalizer") }
                         item {
                             StudioCard {
                                 SectionHeader("Sound profile")
@@ -211,6 +234,7 @@ fun LibertyDashboard(
                     StudioPage.Controls -> {
                         item {
                             PageHeading("Touch controls")
+                            LibertyArtwork(Modifier.fillMaxWidth().height(104.dp), showCase = false)
                             SidePicker(controlSide) { controlSide = it }
                         }
                         item {
@@ -332,7 +356,16 @@ fun LibertyDashboard(
                 }
             }
         }
-        StudioTabBar(StudioPage.entries, page, { it.label }) { pageName = it.name }
+        StudioTabBar(StudioPage.entries, page, { it.label }, icon = { it.icon }) { pageName = it.name }
+    }
+}
+
+@Composable
+private fun DashboardShortcut(title: String, icon: Int, modifier: Modifier, onClick: () -> Unit) {
+    StudioPanel(modifier.clickable(role = Role.Button, onClick = onClick), spacing = 8.dp) {
+        Icon(painterResource(icon), null, modifier = Modifier.size(28.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text("Open controls", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -348,53 +381,34 @@ private fun PageHeading(title: String) {
 
 @Composable
 private fun StudioHero(state: Map<String, Setting>, demoSession: Boolean?) {
-    StudioCard {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "YOUR EARBUDS",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    "Liberty 4 NC",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (demoSession != true) {
-                        Icon(
-                            painterResource(R.drawable.bluetooth_24px),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    Text(
-                        when (demoSession) {
-                            true -> "Demo mode"
-                            false -> "Connected"
-                            null -> "Session"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
+            Box(
+                Modifier.size(7.dp).clip(CircleShape).background(
+                    if (demoSession == false) Color(0xFF70C69A) else colors.onSurfaceVariant,
+                ),
+            )
+            Text(
+                when (demoSession) {
+                    true -> "Demo mode"
+                    false -> "Connected"
+                    null -> "Session active"
+                },
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
-        LibertyArtwork(Modifier.fillMaxWidth().height(88.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Liberty 4 NC", style = MaterialTheme.typography.headlineLarge)
+        LibertyArtwork(Modifier.fillMaxWidth().height(142.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BatteryTile(
                 "Left",
                 state["batteryLevelLeft"],
@@ -413,11 +427,7 @@ private fun StudioHero(state: Map<String, Setting>, demoSession: Boolean?) {
             batteryFraction((state[it] as? Setting.InformationSetting)?.value) == null
         }
         if (missingBattery) {
-            Text(
-                "— Battery not reported",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("Battery data unavailable", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -516,68 +526,52 @@ private fun HardwareEqEditor(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text("Custom curve", style = MaterialTheme.typography.titleMedium)
-        if (changed) Text("Unsaved", color = MaterialTheme.colorScheme.primary)
+        if (changed) Text("Unsaved", color = MaterialTheme.colorScheme.tertiary)
     }
-    Text(
-        "Choose a frequency band, then adjust its gain.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        BoxWithConstraints(Modifier.height(100.dp).width(40.dp)) {
-            Text(
-                "${meta.max / divisor}",
-                Modifier.align(Alignment.TopEnd),
-                style = MaterialTheme.typography.labelSmall,
-            )
-            if (meta.min < 0 && meta.max > 0) {
-                val zero = meta.max.toFloat() / (meta.max - meta.min)
-                Text(
-                    "0",
-                    Modifier.align(Alignment.TopEnd).offset(y = (maxHeight - 16.dp) * zero),
-                    style = MaterialTheme.typography.labelSmall,
-                )
+        Text("${meta.max / divisor} dB", style = MaterialTheme.typography.labelSmall)
+        Text("0 dB", style = MaterialTheme.typography.labelSmall)
+        Text("${meta.min / divisor} dB", style = MaterialTheme.typography.labelSmall)
+    }
+    ReadOnlyEqualizer(
+        modifier = Modifier.fillMaxWidth().height(90.dp),
+        color = MaterialTheme.colorScheme.primary,
+        bands = meta.bandHz,
+        values = draft,
+        minValue = meta.min,
+        maxValue = meta.max,
+        fractionDigits = meta.fractionDigits,
+        selectedBand = selected,
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 400.dp && LocalDensity.current.fontScale <= 1.15f) 8 else 4
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            meta.bandHz.indices.chunked(columns).forEach { group ->
+                Row(
+                    Modifier.fillMaxWidth().selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    group.forEach { index ->
+                        val hz = meta.bandHz[index]
+                        GraphiteBand(
+                            label = if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k",
+                            gain = draft[index] / divisor,
+                            fraction = (draft[index] - meta.min).toFloat() / (meta.max - meta.min),
+                            zero = (0f - meta.min) / (meta.max - meta.min),
+                            selected = index == selected,
+                            onSelect = { onBandChange(index) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
-            Text(
-                "${meta.min / divisor}",
-                Modifier.align(Alignment.BottomEnd),
-                style = MaterialTheme.typography.labelSmall,
-            )
         }
-        ReadOnlyEqualizer(
-            modifier = Modifier.weight(1f).height(100.dp),
-            color = MaterialTheme.colorScheme.primary,
-            bands = meta.bandHz,
-            values = draft,
-            minValue = meta.min,
-            maxValue = meta.max,
-            fractionDigits = meta.fractionDigits,
-            selectedBand = selected,
-        )
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("${meta.bandHz.first()} Hz", style = MaterialTheme.typography.labelSmall)
-        Text("Gain (dB)", style = MaterialTheme.typography.labelSmall)
-        Text("${meta.bandHz.last()} Hz", style = MaterialTheme.typography.labelSmall)
-    }
-    val groups = remember(meta.bandHz) { meta.bandHz.indices.toList().chunked(4) }
-    groups.forEach { group ->
-        StudioSegmented(
-            options = group,
-            selected = selected,
-            label = { index ->
-                val hz = meta.bandHz[index]
-                if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k"
-            },
-            onSelect = onBandChange,
-        )
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("${meta.bandHz[selected]} Hz")
+        Text("${meta.bandHz[selected]} Hz", style = MaterialTheme.typography.bodyMedium)
         Text(
             "${draft[selected] / divisor} dB",
             color = MaterialTheme.colorScheme.primary,
@@ -641,6 +635,41 @@ private fun HardwareEqEditor(
             modifier = Modifier.weight(1f),
             primary = true,
         )
+    }
+}
+
+/** Read-only band meter with native selection semantics; the shared native slider owns all drags. */
+@Composable
+private fun GraphiteBand(
+    label: String,
+    gain: Float,
+    fraction: Float,
+    zero: Float,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier,
+) {
+    val c = MaterialTheme.colorScheme
+    Column(
+        modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
+            .background(if (selected) c.tertiaryContainer else c.surfaceContainer)
+            .selectable(selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Canvas(Modifier.width(20.dp).height(42.dp)) {
+            val x = size.width / 2
+            val top = 5.dp.toPx()
+            val bottom = size.height - top
+            fun y(v: Float) = bottom - (bottom - top) * v.coerceIn(0f, 1f)
+            drawLine(c.outlineVariant, Offset(x, top), Offset(x, bottom), 9.dp.toPx(), StrokeCap.Round)
+            val ink = if (selected) c.tertiary else c.primary
+            drawLine(ink, Offset(x, y(zero)), Offset(x, y(fraction)), 5.dp.toPx(), StrokeCap.Round)
+            drawCircle(ink, radius = 5.dp.toPx(), center = Offset(x, y(fraction)))
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = c.onSurface)
+        Text("$gain", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
     }
 }
 
@@ -725,14 +754,14 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
-                if (fraction != null) raw ?: "—" else "—",
-                style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace),
+                fraction?.let { "${(it * 100).roundToInt()}%" } ?: "—",
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             if (charging) {
@@ -751,12 +780,14 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
 @Composable
 private fun ChoiceChips(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
     val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
-    choices.chunked(3).forEach { group ->
+    val columns = if (choices.size == 4) 2 else 3
+    choices.chunked(columns).forEach { group ->
         StudioSegmented(
             options = group,
             selected = group.firstOrNull { it.first == setting.value },
             label = { if (it.first == "Transportation") "Travel" else it.second },
             onSelect = { onSelect(it.first) },
+            primary = true,
         )
     }
 }
