@@ -1,7 +1,6 @@
 package com.oppzippy.openscq30
 
 import android.graphics.Bitmap
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
