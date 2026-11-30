@@ -93,6 +93,7 @@ internal fun StudioButton(
 @Composable
 internal fun StudioStepBar(level: Int?, steps: Int, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(2.dp)
+    val colors = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         for (step in 1..steps) {
             Box(
@@ -100,7 +101,7 @@ internal fun StudioStepBar(level: Int?, steps: Int, modifier: Modifier = Modifie
                     .weight(1f)
                     .height(12.dp)
                     .clip(shape)
-                    .background(if (level != null && step <= level) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    .background(if (level != null && step <= level) colors.primary else colors.outlineVariant),
             )
         }
     }
@@ -154,7 +155,9 @@ internal fun <T> StudioSegmented(
             ) {
                 Text(
                     label(option),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
                     color = when {
                         on && primary -> c.onPrimary
                         on -> c.primary

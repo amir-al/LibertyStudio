@@ -1,11 +1,17 @@
 package com.oppzippy.openscq30
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
 import org.junit.Assert.assertEquals
@@ -46,5 +52,36 @@ class StudioComponentsTest {
         }
         composeRule.onNodeWithText("Sound").performClick().assertIsSelected()
         composeRule.runOnIdle { assertEquals(1, selected.intValue) }
+    }
+
+    @Test
+    fun narrowLayoutKeepsEveryNoiseModeReachable() {
+        val selected = mutableIntStateOf(0)
+        composeRule.setContent {
+            MaterialTheme {
+                Box(Modifier.width(280.dp)) {
+                    StudioSegmented(
+                        listOf("Normal", "ANC", "Transparency"),
+                        listOf("Normal", "ANC", "Transparency")[selected.intValue],
+                        { it },
+                        { selected.intValue = listOf("Normal", "ANC", "Transparency").indexOf(it) },
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("Transparency").assertIsDisplayed().performClick().assertIsSelected()
+        composeRule.runOnIdle { assertEquals(2, selected.intValue) }
+    }
+
+    @Test
+    fun welcomeScreenCanAddLibertyWithoutHardware() {
+        var requests = 0
+        composeRule.setContent {
+            MaterialTheme {
+                DeviceListingScreen(devices = emptyList(), onAddDeviceClick = { requests++ })
+            }
+        }
+        composeRule.onNodeWithText("Add Liberty 4 NC").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals(1, requests) }
     }
 }
