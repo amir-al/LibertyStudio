@@ -89,7 +89,7 @@ fun SelectDeviceForPairingScreen(
                         .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    StudioSwitchRow("Preview with Demo Mode", isDemoMode, onDemoModeChange)
+                    StudioSwitchRow(stringResource(R.string.demo_mode), isDemoMode, onDemoModeChange)
                     Text(
                         if (isDemoMode) {
                             "Simulated settings only. No physical Bluetooth commands are sent."
