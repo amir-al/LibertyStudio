@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -150,7 +151,7 @@ private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
                         isDialogShown = false
                         onCreate(name)
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("studioQuickPresetCreate"),
                     primary = true,
                     enabled = name.isNotBlank(),
                 )
@@ -172,6 +173,7 @@ private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
     }
 
     ExtendedFloatingActionButton(
+        modifier = Modifier.testTag("studioQuickPresetOpen"),
         onClick = { isDialogShown = true },
         icon = {
             Icon(

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -260,15 +259,22 @@ fun LibertyDashboard(
                                         title = { Text("Reset gestures?") },
                                         text = { Text("Restore the earbuds' default button configuration.") },
                                         confirmButton = {
-                                            TextButton(onClick = {
-                                                confirmReset = false
-                                                setSettings(listOf("resetButtonsToDefault" to true.toValue()))
-                                            }) { Text("Reset") }
+                                            StudioButton(
+                                                "Reset",
+                                                onClick = {
+                                                    confirmReset = false
+                                                    setSettings(listOf("resetButtonsToDefault" to true.toValue()))
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                destructive = true,
+                                            )
                                         },
                                         dismissButton = {
-                                            TextButton(onClick = { confirmReset = false }) {
-                                                Text(stringResource(R.string.cancel))
-                                            }
+                                            StudioButton(
+                                                stringResource(R.string.cancel),
+                                                { confirmReset = false },
+                                                Modifier.fillMaxWidth(),
+                                            )
                                         },
                                     )
                                 }
@@ -745,28 +751,13 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
 @Composable
 private fun ChoiceChips(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
     val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
-    if (choices.size in 2..3) {
+    choices.chunked(3).forEach { group ->
         StudioSegmented(
-            options = choices,
-            selected = choices.firstOrNull { it.first == setting.value },
+            options = group,
+            selected = group.firstOrNull { it.first == setting.value },
             label = { if (it.first == "Transportation") "Travel" else it.second },
             onSelect = { onSelect(it.first) },
         )
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            choices.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { (value, label) ->
-                        FilterChip(
-                            modifier = Modifier.weight(1f),
-                            selected = value == setting.value,
-                            onClick = { if (value != setting.value) onSelect(value) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

@@ -1,27 +1,38 @@
 package com.oppzippy.openscq30
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
@@ -32,15 +43,22 @@ import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
 import com.oppzippy.openscq30.ui.devicesettings.Screen
+import com.oppzippy.openscq30.ui.devicesettings.StudioDestination
 import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
+import com.oppzippy.openscq30.ui.devicesettings.screens.PresetPicker
+import com.oppzippy.openscq30.ui.devicesettings.screens.QuickPresetsScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
+import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
+import com.oppzippy.openscq30.ui.theme.studioPrimaryInk
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
+import com.oppzippy.openscq30.ui.utils.ModifiableSelect
 import com.oppzippy.openscq30.ui.utils.Select
 import com.oppzippy.openscq30.ui.utils.StudioPermissionPrompt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -296,5 +314,143 @@ class StudioComponentsTest {
         composeRule.runOnIdle {
             assertEquals(listOf("volumeAdjustments" to (listOf<Short>(20) + values.drop(1)).toValue()), writes)
         }
+    }
+
+    @Test
+    fun primaryForegroundMeetsContrastEvenWithInconsistentTheme() {
+        val background = Color(0xFFFFC16C)
+        val ink = studioPrimaryInk(background, Color.White)
+        val ratio = (background.luminance() + 0.05f) / (ink.luminance() + 0.05f)
+        assertTrue(ratio >= 4.5f)
+    }
+
+    @Test
+    fun blankEqProfileNameCannotDispatch() {
+        var created = ""
+        composeRule.setContent {
+            MaterialTheme {
+                ModifiableSelect(
+                    name = "Profile",
+                    options = emptyList(),
+                    selectedIndex = null,
+                    onSelect = {},
+                    onAddOption = { created = it },
+                    onRemoveOption = {},
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Add").performClick()
+        composeRule.onNodeWithTag("modifiableSelectCreate").assertIsNotEnabled()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Night")
+        composeRule.onNodeWithTag("modifiableSelectCreate").performClick()
+        composeRule.runOnIdle { assertEquals("Night", created) }
+    }
+
+    @Test
+    fun blankQuickPresetNameCannotDispatch() {
+        var created = ""
+        composeRule.setContent {
+            MaterialTheme {
+                QuickPresetsScreen(
+                    quickPresets = emptyList(),
+                    onActivate = {},
+                    onCreate = { created = it },
+                    onEdit = {},
+                    onDelete = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("studioQuickPresetOpen").performClick()
+        composeRule.onNodeWithTag("studioQuickPresetCreate").assertIsNotEnabled()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Travel")
+        composeRule.onNodeWithTag("studioQuickPresetCreate").performClick()
+        composeRule.runOnIdle { assertEquals("Travel", created) }
+    }
+
+    @Test
+    fun presetLibraryUsesOriginalOptionValue() {
+        var selected = ""
+        val preset = Setting.PresetEqualizerProfileSelect(
+            equalizer = Equalizer(listOf(100u, 200u), 1, -60, 60),
+            select = com.oppzippy.openscq30.lib.wrapper.Select(listOf("flat", "bass"), listOf("Flat", "Bass")),
+            presets = listOf(listOf<Short>(0, 0), listOf<Short>(20, 0)),
+            value = "flat",
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                PresetPicker(preset, onSelect = { selected = it })
+            }
+        }
+        composeRule.onNodeWithText("EQ preset").performClick()
+        composeRule.onNodeWithText("Bass").performClick()
+        composeRule.runOnIdle { assertEquals("bass", selected) }
+    }
+
+    @Test
+    fun destinationOwnsTitleAndBody() {
+        val second = mutableStateOf(false)
+        composeRule.setContent {
+            MaterialTheme {
+                if (second.value) {
+                    StudioDestination("Equalizer", { second.value = false }, demoSession = true) {
+                        Text("EQ destination content")
+                    }
+                } else {
+                    StudioDestination("Device", {}) {
+                        Column {
+                            Text("Device destination content")
+                            StudioButton("Go to EQ", { second.value = true })
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithText("Go to EQ").performClick()
+        composeRule.onNodeWithText("Equalizer").assertIsDisplayed()
+        composeRule.onNodeWithText("Demo mode · simulated settings").assertIsDisplayed()
+        composeRule.onNodeWithText("EQ destination content").assertIsDisplayed()
+        composeRule.onNodeWithText("Device destination content").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Device").assertIsDisplayed()
+        composeRule.onNodeWithText("EQ destination content").assertDoesNotExist()
+    }
+
+    @Test
+    fun retryDiscoveryUsesOnlyExistingCallback() {
+        var retries = 0
+        composeRule.setContent {
+            MaterialTheme {
+                SelectDeviceForPairingScreen(
+                    model = "SoundcoreA3947",
+                    isDemoMode = false,
+                    devices = emptyList(),
+                    onDemoModeChange = {},
+                    onDescriptorSelected = {},
+                    onBackClick = {},
+                    onRetry = { retries++ },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.runOnIdle { assertEquals(1, retries) }
+    }
+
+    @Test
+    fun nativeSliderRespondsToRealHorizontalDrag() {
+        val value = mutableFloatStateOf(0f)
+        composeRule.setContent {
+            MaterialTheme {
+                StudioSlider(
+                    value = value.floatValue,
+                    onValueChange = { value.floatValue = it },
+                    modifier = Modifier.width(240.dp).testTag("dragSlider"),
+                    valueRange = -60f..60f,
+                )
+            }
+        }
+        composeRule.onNodeWithTag("dragSlider").performTouchInput {
+            swipe(start = center, end = Offset(width * 0.8f, center.y))
+        }
+        composeRule.runOnIdle { assertTrue(value.floatValue > 0f) }
     }
 }

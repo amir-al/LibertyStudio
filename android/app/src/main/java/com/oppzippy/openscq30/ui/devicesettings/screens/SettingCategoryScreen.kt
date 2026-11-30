@@ -431,20 +431,23 @@ private fun ImportString(name: String, confirmationMessage: String?, onImport: (
             title = { Text(name) },
             text = { Text(confirmationMessage) },
             confirmButton = {
-                Button(
+                StudioButton(
+                    stringResource(R.string.confirm),
                     onClick = {
                         onImport(text)
                         isDialogOpen = false
                         text = ""
                     },
-                ) {
-                    Text(stringResource(R.string.confirm))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = true,
+                )
             },
             dismissButton = {
-                Button(onClick = { isDialogOpen = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                StudioButton(
+                    stringResource(R.string.cancel),
+                    { isDialogOpen = false },
+                    Modifier.fillMaxWidth(),
+                )
             },
         )
     }
