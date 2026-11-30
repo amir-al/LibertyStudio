@@ -9,8 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,7 +18,6 @@ import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
 import java.math.BigDecimal
 import java.math.MathContext
-import kotlin.math.absoluteValue
 
 @Composable
 fun ReadOnlyEqualizer(
@@ -34,6 +31,7 @@ fun ReadOnlyEqualizer(
     drawHorizontalGuide: Boolean = true,
     strokeWidthDp: Dp = 2.dp,
 ) {
+    if (values.size < 2 || maxValue <= minValue) return
     val contentDescription = bands.take(values.size).map { bandHz ->
         if (bandHz < 1000.toUShort()) {
             stringResource(R.string.hz, bandHz.toInt())
@@ -49,72 +47,37 @@ fun ReadOnlyEqualizer(
 
     Canvas(modifier, contentDescription) {
         val strokeWidth = strokeWidthDp.toPx()
-        val padding = Offset(strokeWidth, strokeWidth)
-        val sizeWithoutPadding = Offset(
-            x = size.width - padding.x * 2f,
-            y = size.height - padding.y * 2f,
-        )
-
+        val left = strokeWidth
+        val right = (size.width - strokeWidth).coerceAtLeast(left)
+        val top = strokeWidth
+        val bottom = (size.height - strokeWidth).coerceAtLeast(top)
         val range = (maxValue - minValue).toFloat()
-        val zeroValueY = size.height - size.height * (minValue.toFloat().absoluteValue / range)
+        fun x(index: Int) = left + (right - left) * index / (values.size - 1)
+        fun y(value: Short) = bottom - (bottom - top) * (value.coerceIn(minValue, maxValue) - minValue) / range
 
         if (drawHorizontalGuide) {
-            listOf(strokeWidth, zeroValueY, size.height - strokeWidth).forEach { y ->
-                drawLine(
-                    color = color.copy(alpha = 0.3f),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = strokeWidth,
-                )
+            for (index in 0..4) {
+                val guideY = top + (bottom - top) * index / 4
+                drawLine(color.copy(alpha = 0.18f), Offset(left, guideY), Offset(right, guideY), 1.dp.toPx())
+            }
+            if (minValue <= 0 && maxValue >= 0) {
+                drawLine(color.copy(alpha = 0.4f), Offset(left, y(0)), Offset(right, y(0)), 1.dp.toPx())
             }
         }
-
-        val unscaledPoints = equalizerLinePoints(
-            minValue = minValue,
-            maxValue = maxValue,
-            values = values,
-        )
-        val canvasSpacePoints = unscaledPoints.map { it * sizeWithoutPadding + padding }
-        // line
-        drawPoints(
-            canvasSpacePoints.zipWithNext().flatMap { listOf(it.first, it.second) },
-            pointMode = PointMode.Lines,
-            color = color,
-            cap = StrokeCap.Round,
-            strokeWidth = strokeWidth,
-        )
-        // shading below the line
-        drawPath(
-            Path().apply {
-                val leftEdgeX = canvasSpacePoints.first().x - strokeWidth
-                val rightEdgeX = canvasSpacePoints.last().x + strokeWidth
-
-                // top line
-                moveTo(leftEdgeX, canvasSpacePoints.first().y)
-                canvasSpacePoints.forEach { lineTo(it.x, it.y) }
-                lineTo(rightEdgeX, canvasSpacePoints.last().y)
-
-                // bottom line
-                lineTo(rightEdgeX, size.height)
-                lineTo(leftEdgeX, size.height)
-                close()
-            },
-            color = color,
-            alpha = 0.3f,
-        )
+        for (index in 1 until values.size) {
+            drawLine(
+                color,
+                Offset(x(index - 1), y(values[index - 1])),
+                Offset(x(index), y(values[index])),
+                strokeWidth,
+                StrokeCap.Round,
+            )
+        }
+        for (index in values.indices) {
+            drawCircle(color, strokeWidth * 1.1f, Offset(x(index), y(values[index])))
+        }
     }
 }
-
-private fun equalizerLinePoints(minValue: Short, maxValue: Short, values: List<Short>): List<Offset> {
-    val range = (maxValue - minValue).toFloat()
-    return values.mapIndexed { index, value ->
-        val x = index.toFloat() / (values.size - 1).toFloat()
-        val y = (value - minValue).toFloat() / range
-        Offset(x, 1 - y)
-    }
-}
-
-private operator fun Offset.times(other: Offset): Offset = Offset(x * other.x, y * other.y)
 
 @Preview(showBackground = true)
 @Composable

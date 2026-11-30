@@ -8,24 +8,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,10 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioValueRow
 
 @Composable
 fun Select(
@@ -70,21 +75,25 @@ fun Select(
                         )
                     }
                     LazyColumn(
-                        modifier = Modifier.padding(
+                        modifier = Modifier.heightIn(max = 440.dp).selectableGroup().padding(
                             start = 16.dp,
                             end = 16.dp,
                             bottom = 16.dp,
                         ),
                     ) {
                         itemsIndexed(options) { index, value ->
-                            TextButton(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    isPickerOpen = false
-                                    onSelect(index)
-                                },
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .selectable(selected = selectedIndex == index, role = Role.RadioButton) {
+                                        isPickerOpen = false
+                                        onSelect(index)
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Text(value)
+                                RadioButton(selected = selectedIndex == index, onClick = null)
+                                Text(value, Modifier.weight(1f))
                             }
                         }
                     }
@@ -95,24 +104,21 @@ fun Select(
 
     @Composable
     fun Inner() {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("$name select"),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StudioValueRow(
+                title = if (showLabel) name else null,
+                value = options.getOrElse(selectedIndex) { stringResource(R.string.unknown) },
                 onClick = { isPickerOpen = true },
-            ) {
-                Text(options.getOrElse(selectedIndex) { stringResource(R.string.unknown) })
-            }
+                modifier = Modifier.weight(1f).testTag("$name select"),
+            )
             buttons()
         }
     }
 
-    if (showLabel) {
-        Labeled(modifier, label = name) { Inner() }
-    } else {
-        Inner()
-    }
+    Column(modifier.fillMaxWidth()) { Inner() }
 }
 
 @Composable
@@ -127,7 +133,7 @@ fun OptionalSelect(
         modifier,
         name = name,
         options = listOf(stringResource(R.string.none)).plus(options),
-        selectedIndex = if (selectedIndex != null) selectedIndex + 1 else 0,
+        selectedIndex = selectedIndex?.let { if (it >= 0) it + 1 else -1 } ?: 0,
         onSelect = { if (it == 0) onSelect(null) else onSelect(it - 1) },
     )
 }
@@ -200,7 +206,7 @@ fun ModifiableSelect(
                     confirmButton = {
                         Button(
                             onClick = {
-                                if (selectedIndex != null) {
+                                if (selectedIndex != null && selectedIndex in options.indices) {
                                     onRemoveOption(selectedIndex)
                                 }
                                 dialogState = null
@@ -227,15 +233,15 @@ fun ModifiableSelect(
             selectedIndex = if (selectedIndex != null) selectedIndex + 1 else 0,
             onSelect = { if (it != 0) onSelect(it - 1) },
             buttons = {
-                if (selectedIndex == null) {
-                    FilledIconButton(onClick = { dialogState = ModifiableSelectDialog.AddOption("") }) {
+                if (selectedIndex == null || selectedIndex !in options.indices) {
+                    OutlinedIconButton(onClick = { dialogState = ModifiableSelectDialog.AddOption("") }) {
                         Icon(
                             painter = painterResource(R.drawable.add_24px),
                             contentDescription = stringResource(R.string.add),
                         )
                     }
                 } else {
-                    FilledIconButton(onClick = { dialogState = ModifiableSelectDialog.RemoveOption }) {
+                    OutlinedIconButton(onClick = { dialogState = ModifiableSelectDialog.RemoveOption }) {
                         Icon(
                             painter = painterResource(R.drawable.remove_24px),
                             contentDescription = stringResource(R.string.delete),
@@ -284,8 +290,8 @@ fun MultiSelect(
         )
     }
 
-    Card(modifier.padding(vertical = 8.dp)) {
-        Column(Modifier.padding(8.dp)) {
+    StudioPanel(modifier.padding(vertical = 8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = name)
             if (options.isEmpty()) {
                 Text(stringResource(R.string.none))
@@ -305,7 +311,7 @@ fun MultiSelect(
                         extraButtons = {
                             Spacer(Modifier.height(48.dp))
                             if (onRemove != null && !isChecked) {
-                                FilledIconButton(
+                                OutlinedIconButton(
                                     onClick = { removeOptionConfirmation = index },
                                 ) {
                                     Icon(

@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +28,7 @@ import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
+import com.oppzippy.openscq30.ui.theme.StudioValueRow
 
 @Composable
 internal fun SidePicker(side: String, onSelect: (String) -> Unit) {
@@ -95,27 +94,11 @@ private fun StudioChoice(
     onSelect: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Surface(
-        onClick = { open = true },
-        enabled = options.isNotEmpty(),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                options.getOrNull(selectedIndex) ?: unselectedLabel,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-        }
-    }
+    StudioValueRow(
+        title = title,
+        value = options.getOrNull(selectedIndex) ?: unselectedLabel,
+        onClick = { if (options.isNotEmpty()) open = true },
+    )
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },

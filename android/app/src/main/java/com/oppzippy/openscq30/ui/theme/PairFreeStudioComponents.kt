@@ -5,6 +5,7 @@
 // Adaptation: map Look tokens to existing MaterialTheme; omit other looks and protocol dependencies.
 package com.oppzippy.openscq30.ui.theme
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,16 +27,25 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -86,7 +96,7 @@ internal fun StudioButton(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
+        StudioInk(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -153,7 +163,7 @@ internal fun <T> StudioSegmented(
                     .padding(horizontal = 4.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                StudioInk(
                     label(option),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
@@ -219,7 +229,7 @@ internal fun StudioSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, Modifier.weight(1f), color = if (enabled) c.onSurface else c.onSurfaceVariant)
+        StudioInk(title, Modifier.weight(1f), color = if (enabled) c.onSurface else c.onSurfaceVariant)
         StudioSwitchMark(on, enabled)
     }
 }
@@ -251,7 +261,7 @@ internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, 
                             .height(2.dp)
                             .background(if (on) c.primary else Color.Transparent),
                     )
-                    Text(
+                    StudioInk(
                         label(tab),
                         Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
                         style = MaterialTheme.typography.labelMedium,
@@ -262,4 +272,99 @@ internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, 
             }
         }
     }
+}
+
+/** PairFree's BasicText-based text treatment, with explicit foreground colour. */
+@Composable
+private fun StudioInk(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    textAlign: TextAlign? = null,
+) {
+    BasicText(text, modifier, style.copy(color = color, textAlign = textAlign ?: style.textAlign))
+}
+
+/** Adapted from PairFree Components.kt ValueRow: a setting is a row, not a filled button. */
+@Composable
+internal fun StudioValueRow(
+    title: String?,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (title != null) {
+            StudioInk(title, Modifier.weight(1f))
+        }
+        StudioInk(
+            value,
+            Modifier.weight(if (title == null) 1f else 0.9f),
+            color = c.primary,
+            textAlign = if (title == null) TextAlign.Start else TextAlign.End,
+        )
+        StudioInk("›", style = MaterialTheme.typography.titleLarge, color = c.onSurfaceVariant)
+    }
+}
+
+/**
+ * PairFree's thin track and round knob, using Material's native Slider for touch, focus,
+ * snapping and accessibility. No custom pointer handlers or competing scroll gestures.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StudioSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    origin: Float = valueRange.start,
+    enabled: Boolean = true,
+) {
+    if (valueRange.endInclusive <= valueRange.start || !value.isFinite()) return
+    val c = MaterialTheme.colorScheme
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val state = remember(steps, valueRange) { SliderState(value, steps.coerceAtLeast(0), valueRange = valueRange) }
+    state.value = value.coerceIn(valueRange)
+    val accent = if (enabled) c.primary else c.outline
+    Slider(
+        state = state,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        thumb = {
+            Box(
+                Modifier.size(20.dp).clip(CircleShape).background(accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(c.surface))
+            }
+        },
+        track = { current ->
+            val span = valueRange.endInclusive - valueRange.start
+            val fraction = ((current.value - valueRange.start) / span).coerceIn(0f, 1f)
+            val from = ((origin - valueRange.start) / span).coerceIn(0f, 1f)
+            Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                val y = size.height / 2f
+                val left = Offset(0f, y)
+                val right = Offset(size.width, y)
+                fun x(f: Float) = size.width * if (rtl) 1f - f else f
+                drawLine(c.outlineVariant, left, right, 4.dp.toPx(), StrokeCap.Round)
+                drawLine(accent, Offset(x(from), y), Offset(x(fraction), y), 4.dp.toPx(), StrokeCap.Round)
+            }
+        },
+    )
 }

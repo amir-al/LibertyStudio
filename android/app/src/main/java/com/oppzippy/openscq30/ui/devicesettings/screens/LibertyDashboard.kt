@@ -21,7 +21,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +52,7 @@ import com.oppzippy.openscq30.ui.theme.LibertyArtwork
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
+import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioStepBar
 import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
@@ -156,14 +156,19 @@ fun LibertyDashboard(
                             PageHeading("Controls", "Make every touch yours.")
                             SidePicker(controlSide) { controlSide = it }
                         }
-                        items(listOf("Single", "Double", "Triple", "Long")) { press ->
-                            val id = controlSide.lowercase() + press + "Press"
+                        item {
                             StudioCard {
-                                GestureChoice(
-                                    title = if (press == "Long") "Press and hold" else "$press tap",
-                                    setting = state[id],
-                                    onChange = { value -> setSettings(listOf(id to value)) },
-                                )
+                                listOf("Single", "Double", "Triple", "Long").forEachIndexed { index, press ->
+                                    if (index > 0) HorizontalDivider()
+                                    val id = controlSide.lowercase() + press + "Press"
+                                    key(id) {
+                                        GestureChoice(
+                                            title = if (press == "Long") "Press and hold" else "$press tap",
+                                            setting = state[id],
+                                            onChange = { value -> setSettings(listOf(id to value)) },
+                                        )
+                                    }
+                                }
                             }
                         }
                         categories["buttonConfiguration"]?.let { info ->
@@ -405,7 +410,7 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
         }
     }
     Text("${meta.bandHz[selected]} Hz · ${draft[selected] / divisor} dB")
-    Slider(
+    StudioSlider(
         value = draft[selected].toFloat(),
         onValueChange = { value ->
             val next = value.roundToInt().toShort().coerceIn(meta.min, meta.max)
@@ -415,6 +420,7 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
         },
         valueRange = meta.min.toFloat()..meta.max.toFloat(),
         steps = (meta.max - meta.min - 1).coerceAtLeast(0),
+        origin = 0f,
     )
     Text(
         "Applying custom EQ may turn off HearID. Changes are sent only when you apply.",
@@ -564,7 +570,7 @@ private fun IntensitySlider(setting: Setting.I32RangeSetting, onChange: (Int) ->
         Text("Manual intensity")
         Text("${draft.roundToInt()} / ${range.end}")
     }
-    Slider(
+    StudioSlider(
         value = draft.coerceIn(range.start.toFloat(), range.end.toFloat()),
         valueRange = range.start.toFloat()..range.end.toFloat(),
         steps = ((range.end - range.start) / range.step - 1).coerceAtLeast(0),
