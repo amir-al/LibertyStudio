@@ -141,7 +141,11 @@ private fun DeviceSettingsNavigationScreen(
         ) {
             composable<Screen.ScreenSelection> {
                 StudioDestination(
-                    title = translateDeviceModel(connectionStatus.deviceManager.device.model()),
+                    title = if (connectionStatus.deviceManager.device.model() == "SoundcoreA3947") {
+                        "Liberty Studio"
+                    } else {
+                        translateDeviceModel(connectionStatus.deviceManager.device.model())
+                    },
                     onBack = { if (!navController.popBackStack()) onBack() },
                     demoSession = demoSession,
                 ) {

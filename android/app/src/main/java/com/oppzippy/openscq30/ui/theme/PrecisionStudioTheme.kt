@@ -102,7 +102,7 @@ internal fun PrecisionStudioTheme(
     val typography = remember(base) {
         base.copy(
             headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp),
-            headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
+            headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5f).sp),
             headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium),
             labelSmall = base.labelSmall.copy(letterSpacing = 0.sp),

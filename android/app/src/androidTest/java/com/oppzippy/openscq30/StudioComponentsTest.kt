@@ -1,9 +1,13 @@
 package com.oppzippy.openscq30
 
+import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
@@ -35,8 +39,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
 import com.oppzippy.openscq30.lib.wrapper.Equalizer
+import com.oppzippy.openscq30.lib.wrapper.Select
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
@@ -45,13 +51,18 @@ import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingS
 import com.oppzippy.openscq30.ui.devicesettings.Screen
 import com.oppzippy.openscq30.ui.devicesettings.StudioDestination
 import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
+import com.oppzippy.openscq30.ui.devicesettings.screens.MigrateLegacyEqualizerProfilesScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.PresetPicker
 import com.oppzippy.openscq30.ui.devicesettings.screens.QuickPresetsScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
+import com.oppzippy.openscq30.ui.theme.PrecisionStudioTheme
 import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
+import com.oppzippy.openscq30.ui.theme.graphiteDark
+import com.oppzippy.openscq30.ui.theme.graphiteLight
 import com.oppzippy.openscq30.ui.theme.studioPrimaryInk
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
@@ -452,5 +463,99 @@ class StudioComponentsTest {
             swipe(start = center, end = Offset(width * 0.8f, center.y))
         }
         composeRule.runOnIdle { assertTrue(value.floatValue > 0f) }
+    }
+
+    @Test
+    fun graphiteForegroundPairsMeetContrast() {
+        for (palette in listOf(graphiteDark, graphiteLight)) {
+            val pairs = listOf(
+                palette.background to palette.onBackground,
+                palette.surfaceContainerLow to palette.onSurface,
+                palette.primary to palette.onPrimary,
+                palette.surfaceContainerHigh to palette.onSurfaceVariant,
+                palette.tertiaryContainer to palette.onTertiaryContainer,
+            )
+            pairs.forEach { (fill, ink) ->
+                val ratio = (maxOf(fill.luminance(), ink.luminance()) + 0.05f) /
+                    (minOf(fill.luminance(), ink.luminance()) + 0.05f)
+                assertTrue("Graphite color contrast: $ratio", ratio >= 4.5f)
+            }
+        }
+    }
+
+    @Test
+    fun graphiteThemeChangeUpdatesInheritedContentColor() {
+        val dark = mutableStateOf(true)
+        var observed = Color.Unspecified
+        composeRule.setContent {
+            PrecisionStudioTheme(dark = dark.value) {
+                StudioPanel {
+                    observed = LocalContentColor.current
+                    StudioButton("Change theme", { dark.value = false })
+                }
+            }
+        }
+        composeRule.runOnIdle { assertEquals(graphiteDark.onSurface, observed) }
+        composeRule.onNodeWithText("Change theme").performClick()
+        composeRule.runOnIdle { assertEquals(graphiteLight.onSurface, observed) }
+    }
+
+    @Test
+    fun migrationEmptyStateIsExplicit() {
+        composeRule.setContent {
+            PrecisionStudioTheme(dark = false) {
+                MigrateLegacyEqualizerProfilesScreen(emptyList()) {}
+            }
+        }
+        composeRule.onNodeWithText("No legacy profiles to migrate").assertIsDisplayed()
+    }
+
+    @Test
+    fun captureGraphiteScreensInBothThemes() {
+        val dark = mutableStateOf(true)
+        val metadata = Equalizer(
+            bandHz = listOf(100u, 200u, 400u, 800u, 1600u, 3200u, 6400u, 12800u),
+            fractionDigits = 1,
+            min = -120,
+            max = 134,
+        )
+        val settings = listOf(
+            "ambientSoundMode" to Setting.SelectSetting(
+                Select(
+                    listOf("NoiseCanceling", "Transparency", "Normal"),
+                    listOf("Noise canceling", "Transparency", "Normal"),
+                ),
+                "NoiseCanceling",
+            ),
+            "volumeAdjustments" to Setting.EqualizerSetting(metadata, false, List<Short>(8) { 0 }),
+        )
+        composeRule.setContent {
+            PrecisionStudioTheme(dark = dark.value) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                ) {
+                    LibertyDashboard(
+                        screens = emptyList(),
+                        settings = settings,
+                        setSettings = {},
+                        onNavigation = {},
+                        demoSession = true,
+                    )
+                }
+            }
+        }
+        for (mode in listOf("dark", "light")) {
+            composeRule.runOnIdle { dark.value = mode == "dark" }
+            for (page in listOf("Home", "Sound", "Controls", "Device")) {
+                composeRule.onNodeWithTag("studioTab:$page").performClick()
+                composeRule.waitForIdle()
+                val command = "mkdir -p /data/local/tmp/graphite-screenshots && " +
+                    "screencap -p /data/local/tmp/graphite-screenshots/$mode-$page.png"
+                val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+                ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+            }
+        }
     }
 }

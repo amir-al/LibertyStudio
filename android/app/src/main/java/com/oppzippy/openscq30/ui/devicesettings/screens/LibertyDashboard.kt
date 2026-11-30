@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -238,9 +237,8 @@ fun LibertyDashboard(
                             SidePicker(controlSide) { controlSide = it }
                         }
                         item {
-                            StudioCard(spacing = 4.dp) {
-                                listOf("Single", "Double", "Triple", "Long").forEachIndexed { index, press ->
-                                    if (index > 0) HorizontalDivider()
+                            StudioCard(spacing = 6.dp) {
+                                listOf("Single", "Double", "Triple", "Long").forEach { press ->
                                     val id = controlSide.lowercase() + press + "Press"
                                     key(id) {
                                         GestureChoice(
@@ -345,8 +343,7 @@ fun LibertyDashboard(
                         if (showAdvanced) {
                             item {
                                 StudioCard(spacing = 2.dp) {
-                                    screens.forEachIndexed { index, screen ->
-                                        if (index > 0) HorizontalDivider()
+                                    screens.forEach { screen ->
                                         SettingsLink(screen) { onNavigation(screen.baseRoute) }
                                     }
                                 }
@@ -365,7 +362,11 @@ private fun DashboardShortcut(title: String, icon: Int, modifier: Modifier, onCl
     StudioPanel(modifier.clickable(role = Role.Button, onClick = onClick), spacing = 8.dp) {
         Icon(painterResource(icon), null, modifier = Modifier.size(28.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text("Open controls", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Open controls",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -427,7 +428,11 @@ private fun StudioHero(state: Map<String, Setting>, demoSession: Boolean?) {
             batteryFraction((state[it] as? Setting.InformationSetting)?.value) == null
         }
         if (missingBattery) {
-            Text("Battery data unavailable", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(
+                "Battery data unavailable",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
         }
     }
 }
@@ -533,7 +538,7 @@ private fun HardwareEqEditor(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text("${meta.max / divisor} dB", style = MaterialTheme.typography.labelSmall)
-        Text("0 dB", style = MaterialTheme.typography.labelSmall)
+        Text("Gain", style = MaterialTheme.typography.labelSmall)
         Text("${meta.min / divisor} dB", style = MaterialTheme.typography.labelSmall)
     }
     ReadOnlyEqualizer(
@@ -547,7 +552,12 @@ private fun HardwareEqEditor(
         selectedBand = selected,
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= 400.dp && LocalDensity.current.fontScale <= 1.15f) 8 else 4
+        val fontScale = LocalDensity.current.fontScale
+        val columns = when {
+            fontScale > 1.3f || maxWidth < 220.dp -> 2
+            maxWidth >= 412.dp && fontScale <= 1.15f -> 8
+            else -> 4
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             meta.bandHz.indices.chunked(columns).forEach { group ->
                 Row(
@@ -691,9 +701,8 @@ private fun SettingGroup(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        controls.forEachIndexed { index, (id, setting) ->
+        controls.forEach { (id, setting) ->
             key(id) {
-                if (index > 0) HorizontalDivider()
                 StudioSettingRow(id, setting) { settingId, value ->
                     setSettings(listOf(settingId to value))
                 }
@@ -760,7 +769,7 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
-                fraction?.let { "${(it * 100).roundToInt()}%" } ?: "—",
+                fraction?.let { "≈${(it * 100).roundToInt()}%" } ?: "—",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )

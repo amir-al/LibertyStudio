@@ -8,7 +8,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -65,6 +67,15 @@ fun ReadOnlyEqualizer(
             if (minValue <= 0 && maxValue >= 0) {
                 drawLine(color.copy(alpha = 0.4f), Offset(left, y(0)), Offset(right, y(0)), 1.dp.toPx())
             }
+        }
+        if (selectedBand != null && minValue <= 0 && maxValue >= 0) {
+            val area = Path().apply {
+                moveTo(x(0), y(0))
+                values.forEachIndexed { index, value -> lineTo(x(index), y(value)) }
+                lineTo(x(values.lastIndex), y(0))
+                close()
+            }
+            drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.18f), color.copy(alpha = 0.04f))))
         }
         for (index in 1 until values.size) {
             drawLine(

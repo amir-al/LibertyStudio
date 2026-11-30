@@ -195,6 +195,9 @@ jobs:
             adb shell wm size 1080x2340
             adb shell wm density 440
             ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
+            mkdir -p graphite-screenshots
+            adb pull /data/local/tmp/graphite-screenshots/. graphite-screenshots/
+            test "$(find graphite-screenshots -name '*.png' | wc -l)" -eq 8
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -203,4 +206,5 @@ jobs:
           path: |
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
+            android/graphite-screenshots/
           if-no-files-found: warn

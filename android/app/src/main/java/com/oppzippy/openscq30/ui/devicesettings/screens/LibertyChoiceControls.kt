@@ -2,10 +2,13 @@
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -74,7 +77,7 @@ internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: 
                     val selected = index == selectedIndex
                     val color = MaterialTheme.colorScheme
                     StudioPanel(
-                        Modifier.selectable(selected = selected, role = Role.RadioButton) {
+                        Modifier.heightIn(min = 116.dp).selectable(selected = selected, role = Role.RadioButton) {
                             open = false
                             if (!selected) onSelect(value)
                         },
@@ -83,7 +86,8 @@ internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: 
                         Text(
                             label,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (selected) color.primary else color.onSurface,
+                            color = if (selected) color.tertiary else color.onSurface,
+                            minLines = 2,
                         )
                         preset.presets.getOrNull(index)?.let { curve ->
                             ReadOnlyEqualizer(
@@ -150,11 +154,38 @@ private fun StudioChoice(
     onSelect: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    StudioValueRow(
-        title = title,
-        value = options.getOrNull(selectedIndex) ?: unselectedLabel,
-        onClick = { if (options.isNotEmpty()) open = true },
-    )
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(colors.surfaceContainer)
+            .clickable(enabled = options.isNotEmpty(), role = Role.Button) { open = true }
+            .padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(
+                    if (title.startsWith("Double")) R.drawable.counter_2_24px else R.drawable.counter_1_24px,
+                ),
+                null,
+                tint = colors.onSurfaceVariant,
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Text(
+                options.getOrNull(selectedIndex) ?: unselectedLabel,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+            )
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+    }
     if (open) {
         StudioPickerDialog(
             title = title,
@@ -183,14 +214,14 @@ internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (Stri
             )
         } else {
             Row(
-                Modifier.fillMaxWidth().selectableGroup(),
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 choices.forEach { (value, label) ->
                     val selected = value == setting.value
                     val ink = if (selected) colors.onPrimary else colors.onSurface
                     Column(
-                        Modifier.weight(1f).heightIn(min = 76.dp).clip(MaterialTheme.shapes.medium)
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).clip(MaterialTheme.shapes.medium)
                             .background(if (selected) colors.primary else colors.surfaceContainerHigh)
                             .selectable(selected, role = Role.RadioButton) { if (!selected) onSelect(value) }
                             .padding(horizontal = 4.dp, vertical = 12.dp),
