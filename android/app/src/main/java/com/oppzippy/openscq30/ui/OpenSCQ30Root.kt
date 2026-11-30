@@ -82,7 +82,8 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                     }
 
                     val isConnected =
-                        connectionStatus is ConnectionStatus.Connected || connectionStatus is ConnectionStatus.Connecting
+                        connectionStatus is ConnectionStatus.Connected ||
+                            connectionStatus is ConnectionStatus.Connecting
                     BackHandler(enabled = isConnected) {
                         viewModel.stopDeviceService()
                     }
@@ -132,6 +133,7 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                         )
                     }
                 }
+            }
         }
     }
 }
