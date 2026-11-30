@@ -24,6 +24,7 @@ import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
+import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
@@ -184,5 +185,22 @@ class StudioComponentsTest {
         composeRule.onNodeWithText("Bluetooth permission is required").assertIsDisplayed()
         composeRule.onNodeWithTag("studioPermissionRequest").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, requests) }
+    }
+
+    @Test
+    fun demoPairingExplainsSimulation() {
+        composeRule.setContent {
+            MaterialTheme {
+                SelectDeviceForPairingScreen(
+                    model = "SoundcoreA3947",
+                    isDemoMode = true,
+                    devices = emptyList(),
+                    onDemoModeChange = {},
+                    onDescriptorSelected = {},
+                    onBackClick = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Simulated earbuds. No physical Bluetooth connection.").assertIsDisplayed()
     }
 }

@@ -190,7 +190,7 @@ fun DeviceListingScreen(
                 }
             }
             item {
-                if (primaryDevices.isNotEmpty()) {
+                if (primaryDevices.size == 1) {
                     OutlinedButton(
                         onClick = onAddDeviceClick,
                         modifier = Modifier.fillMaxWidth().testTag("studioAddDevice"),
