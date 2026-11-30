@@ -31,9 +31,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -293,12 +291,7 @@ private fun StudioInk(
 
 /** Adapted from PairFree Components.kt ValueRow: a setting is a row, not a filled button. */
 @Composable
-internal fun StudioValueRow(
-    title: String?,
-    value: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun StudioValueRow(title: String?, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     Row(
         modifier
@@ -341,13 +334,11 @@ internal fun StudioSlider(
     if (valueRange.endInclusive <= valueRange.start || !value.isFinite()) return
     val c = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val state = remember(steps, valueRange) {
-        SliderState(value, steps.coerceAtLeast(0), valueRange = valueRange)
-    }
-    state.value = value.coerceIn(valueRange)
     val accent = if (enabled) c.primary else c.outline
     Slider(
-        state = state,
+        value = value.coerceIn(valueRange),
+        valueRange = valueRange,
+        steps = steps.coerceAtLeast(0),
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         onValueChange = onValueChange,
