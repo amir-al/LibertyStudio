@@ -341,7 +341,9 @@ internal fun StudioSlider(
     if (valueRange.endInclusive <= valueRange.start || !value.isFinite()) return
     val c = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val state = remember(steps, valueRange) { SliderState(value, steps.coerceAtLeast(0), valueRange = valueRange) }
+    val state = remember(steps, valueRange) {
+        SliderState(value, steps.coerceAtLeast(0), valueRange = valueRange)
+    }
     state.value = value.coerceIn(valueRange)
     val accent = if (enabled) c.primary else c.outline
     Slider(
@@ -366,7 +368,7 @@ internal fun StudioSlider(
                 val y = size.height / 2f
                 val left = Offset(0f, y)
                 val right = Offset(size.width, y)
-                fun x(f: Float) = size.width * if (rtl) 1f - f else f
+                fun x(f: Float) = size.width * (if (rtl) 1f - f else f)
                 drawLine(c.outlineVariant, left, right, 4.dp.toPx(), StrokeCap.Round)
                 drawLine(accent, Offset(x(from), y), Offset(x(fraction), y), 4.dp.toPx(), StrokeCap.Round)
             }

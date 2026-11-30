@@ -77,6 +77,8 @@ jobs:
               "$ui"/devicesettings/composables/ReadOnlyEqualizer.kt|\
               "$ui"/devicesettings/screens/categoryoverrides/SoundcoreEqualizerScreen.kt|\
               "$ui"/devicesettings/screens/QuickPresetsScreen.kt|\
+              "$ui"/devicesettings/screens/MigrateLegacyEqualizerProfilesScreen.kt|\
+              "$ui"/deviceselection/screens/AppInfoScreen.kt|\
               "$ui"/settings/Settings.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\

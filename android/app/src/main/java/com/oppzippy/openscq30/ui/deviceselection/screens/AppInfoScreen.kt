@@ -30,8 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.oppzippy.openscq30.BuildConfig
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioPanel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,8 +66,27 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxHeight(),
                 ) {
-                    ProvideTextStyle(MaterialTheme.typography.bodyLarge) {
-                        HtmlText(stringResource(R.string.source_code))
+                    StudioPanel {
+                        Text("Liberty Studio", style = MaterialTheme.typography.headlineMedium)
+                        Text(
+                            "Version ${BuildConfig.VERSION_NAME} / A3947",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            "A focused, local controller for Soundcore Liberty 4 NC.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            "Built on OpenSCQ30. Presentation components adapted from PairFree. GPL-3.0.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                            HtmlText(
+                                """<a href="https://github.com/amir-al/LibertyStudio">Liberty Studio source code</a>""",
+                            )
+                            HtmlText(stringResource(R.string.source_code))
+                        }
                     }
                 }
             }

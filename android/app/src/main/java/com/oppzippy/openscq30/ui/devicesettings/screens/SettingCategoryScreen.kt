@@ -61,6 +61,7 @@ import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
 import com.oppzippy.openscq30.ui.devicesettings.screens.categoryoverrides.categoryScreenOverrides
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
@@ -231,6 +232,14 @@ private fun InformationSetting(name: String, text: String) {
 @Composable
 private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int) -> Unit) {
     if (range.end <= range.start || range.step <= 0) return
+    if (range.start == 1 && range.end == 5 && range.step == 1) {
+        Text(name)
+        if (value !in 1..5) {
+            Text("No valid level reported", style = MaterialTheme.typography.bodySmall)
+        }
+        StudioSegmented((1..5).toList(), value, { it.toString() }, onChange)
+        return
+    }
     val (displayedValue, setDisplayedValue) = throttledState(
         value = value,
         duration = 250,

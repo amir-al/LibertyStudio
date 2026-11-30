@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -19,7 +20,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import com.oppzippy.openscq30.lib.bindings.translateSettingId
+import com.oppzippy.openscq30.lib.wrapper.Setting
+import com.oppzippy.openscq30.lib.wrapper.Value
+import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
+import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
@@ -141,5 +147,29 @@ class StudioComponentsTest {
         }
         composeRule.onNodeWithTag("limitSlider").performSemanticsAction(SemanticsActions.SetProgress) { it(90f) }
         composeRule.runOnIdle { assertEquals(90f, value.floatValue, 0.001f) }
+    }
+
+    @Test
+    fun detailCategoryKeepsInformationAndOriginalSettingCallback() {
+        var writes = emptyList<Pair<String, Value>>()
+        val serial = "ABCDEFGHIJKLMNOP"
+        composeRule.setContent {
+            MaterialTheme {
+                SettingCategoryScreen(
+                    deviceModel = "SoundcoreA3947",
+                    categoryId = "deviceInformation",
+                    settings = listOf(
+                        "serialNumber" to Setting.InformationSetting(serial, serial),
+                        "windNoiseSuppression" to Setting.ToggleSetting(false),
+                    ),
+                    setSettings = { writes = it },
+                )
+            }
+        }
+        composeRule.onNodeWithText(serial).assertExists()
+        composeRule.onNodeWithText(translateSettingId("windNoiseSuppression")).performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("windNoiseSuppression" to true.toValue()), writes)
+        }
     }
 }

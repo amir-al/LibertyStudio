@@ -195,12 +195,14 @@ fun LibertyDashboard(
                             if (ldac != null) {
                                 StudioCard {
                                     SectionHeader("High-resolution audio")
-                                    Text(if (ldac.value) "LDAC enabled on earbuds" else "LDAC disabled on earbuds")
-                                    categories["general"]?.let { info ->
-                                        TextButton(onClick = { onNavigation(info.baseRoute) }) {
-                                            Text("Manage connectivity")
-                                        }
+                                    StudioToggle("ldac", ldac) { value ->
+                                        setSettings(listOf("ldac" to value.toValue()))
                                     }
+                                    Text(
+                                        "Enables LDAC on the earbuds. The phone chooses the active codec.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }
@@ -562,6 +564,9 @@ private fun IntensitySlider(setting: Setting.I32RangeSetting, onChange: (Int) ->
     if (range.end <= range.start || range.step <= 0) return
     if (range.start == 1 && range.end == 5 && range.step == 1) {
         Text("Manual intensity", style = MaterialTheme.typography.labelLarge)
+        if (setting.value !in 1..5) {
+            Text("No valid level reported", style = MaterialTheme.typography.bodySmall)
+        }
         StudioSegmented((1..5).toList(), setting.value, { it.toString() }, onChange)
         return
     }
