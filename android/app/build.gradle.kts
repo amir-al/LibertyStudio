@@ -51,8 +51,8 @@ android {
         applicationId = "io.github.amir_al.libertystudio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1035
-        versionName = "0.3.0"
+        versionCode = 1036
+        versionName = "0.3.1-dev"
 
         testInstrumentationRunner = "com.oppzippy.openscq30.HiltTestRunner"
         vectorDrawables {

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,7 +12,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -27,49 +24,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
+import com.oppzippy.openscq30.ui.theme.StudioSegmented
 
 @Composable
 internal fun SidePicker(side: String, onSelect: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        listOf("Left", "Right").forEach { label ->
-            val selected = side == label
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .selectable(selected, onClick = { onSelect(label) }, role = Role.RadioButton),
-                shape = RoundedCornerShape(8.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-            ) {
-                Column(
-                    Modifier.padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.earbuds_2_24px),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Text("$label earbud", style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
+    StudioSegmented(listOf("Left", "Right"), side, { "$it earbud" }, onSelect)
 }
 
 @Composable
@@ -194,44 +158,10 @@ private fun StudioChoice(
 @Composable
 internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
     val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
-    Row(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        choices.forEach { (value, label) ->
-            val selected = value == setting.value
-            val icon = when (value) {
-                "NoiseCanceling" -> R.drawable.headphones_24px
-                "Transparency" -> R.drawable.visibility_24px
-                else -> R.drawable.speaker_24px
-            }
-            val colors = MaterialTheme.colorScheme
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .selectable(
-                        selected = selected,
-                        onClick = { if (!selected) onSelect(value) },
-                        role = Role.RadioButton,
-                    ),
-                shape = RoundedCornerShape(8.dp),
-                color = if (selected) colors.primary else colors.surfaceContainer,
-                contentColor = if (selected) colors.onPrimary else colors.onSurface,
-                border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
-            ) {
-                Column(
-                    Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(painterResource(icon), contentDescription = null)
-                    Text(
-                        if (value == "NoiseCanceling") "ANC" else label,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
+    StudioSegmented(
+        options = choices,
+        selected = choices.firstOrNull { it.first == setting.value },
+        label = { (value, label) -> if (value == "NoiseCanceling") "ANC" else label },
+        onSelect = { onSelect(it.first) },
+    )
 }

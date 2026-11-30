@@ -68,6 +68,8 @@ jobs:
               "$ui"/devicesettings/screens/LibertyChoiceControls.kt|\
               "$ui"/theme/PrecisionStudioTheme.kt|\
               "$ui"/theme/LibertyArtwork.kt|\
+              "$ui"/theme/PairFreeStudioComponents.kt|\
+              android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\
               "$ui"/deviceselection/screens/DeviceListingScreen.kt|\
               "$ui"/deviceselection/screens/SelectModelForPairingScreen.kt|\

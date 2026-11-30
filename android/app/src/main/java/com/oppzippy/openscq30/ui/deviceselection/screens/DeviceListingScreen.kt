@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +40,7 @@ import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.lib.wrapper.PairedDevice
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioButton
 
 internal const val LIBERTY_MODEL = "SoundcoreA3947"
 
@@ -126,7 +126,9 @@ fun DeviceListingScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(
+                        StudioButton(
+                            text = if (primaryDevices.size == 1) "Open controls" else "Add Liberty 4 NC",
+                            primary = true,
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 if (primaryDevices.size == 1) {
@@ -135,9 +137,7 @@ fun DeviceListingScreen(
                                     onAddDeviceClick()
                                 }
                             },
-                        ) {
-                            Text(if (primaryDevices.size == 1) "Open controls" else "Add Liberty 4 NC")
-                        }
+                        )
                     }
                 }
             }
@@ -213,7 +213,7 @@ private fun SavedDeviceRow(device: PairedDevice, onOpen: () -> Unit, onRemove: (
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("Open") }
+                StudioButton("Open", onOpen, modifier = Modifier.weight(1f), primary = true)
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.unpair)) }
             }
         }

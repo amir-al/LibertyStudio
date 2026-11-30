@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +38,7 @@ import com.oppzippy.openscq30.lib.bindings.deviceModels
 import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import com.oppzippy.openscq30.ui.deviceselection.components.AddDeviceModelCard
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,9 +86,12 @@ fun SelectModelForPairingScreen(onModelSelected: (String) -> Unit, onBackClick: 
                         Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
                         Text("Soundcore / A3947", style = MaterialTheme.typography.labelMedium)
                         LibertyArtwork(Modifier.fillMaxWidth().height(140.dp))
-                        Button(onClick = { onModelSelected(LIBERTY_MODEL) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Continue")
-                        }
+                        StudioButton(
+                            text = "Continue",
+                            onClick = { onModelSelected(LIBERTY_MODEL) },
+                            modifier = Modifier.fillMaxWidth(),
+                            primary = true,
+                        )
                     }
                 }
             }

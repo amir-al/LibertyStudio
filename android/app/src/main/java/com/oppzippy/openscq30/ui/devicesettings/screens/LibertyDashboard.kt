@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -26,12 +21,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,16 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
@@ -65,14 +50,20 @@ import com.oppzippy.openscq30.ui.devicesettings.Screen
 import com.oppzippy.openscq30.ui.devicesettings.ScreenInfo
 import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
 import com.oppzippy.openscq30.ui.theme.LibertyArtwork
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSegmented
+import com.oppzippy.openscq30.ui.theme.StudioStepBar
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
+import com.oppzippy.openscq30.ui.theme.StudioTabBar
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private enum class StudioPage(val label: String, val icon: Int) {
-    Home("Home", R.drawable.earbuds_2_24px),
-    Sound("Sound", R.drawable.equalizer_24px),
-    Controls("Controls", R.drawable.radio_button_checked_24px),
-    Device("Device", R.drawable.settings_24px),
+private enum class StudioPage(val label: String) {
+    Home("Home"),
+    Sound("Sound"),
+    Controls("Controls"),
+    Device("Device"),
 }
 
 /** A3947-only presentation. Every hardware write uses the existing setting callback. */
@@ -217,16 +208,7 @@ fun LibertyDashboard(
                 }
             }
         }
-        NavigationBar(containerColor = colorScheme.surfaceContainer) {
-            StudioPage.entries.forEach { destination ->
-                NavigationBarItem(
-                    selected = page == destination,
-                    onClick = { pageName = destination.name },
-                    icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                    label = { Text(destination.label) },
-                )
-            }
-        }
+        StudioTabBar(StudioPage.entries, page, { it.label }) { pageName = it.name }
     }
 }
 
@@ -396,22 +378,18 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
         if (changed) Text("Unsaved", color = MaterialTheme.colorScheme.primary)
     }
     Text(
-        "Drag a point to adjust gain, or choose a band below.",
+        "Choose a frequency band, then adjust its gain.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    EditableEqGraph(
+    ReadOnlyEqualizer(
+        modifier = Modifier.fillMaxWidth().height(100.dp),
+        color = MaterialTheme.colorScheme.primary,
+        bands = meta.bandHz,
         values = draft,
-        min = meta.min,
-        max = meta.max,
-        selected = selected,
-        onSelect = { selected = it },
-        onEdit = { band, gain ->
-            selected = band
-            if (draft[band] != gain) {
-                draft = draft.mapIndexed { index, old -> if (index == band) gain else old }
-            }
-        },
+        minValue = meta.min,
+        maxValue = meta.max,
+        fractionDigits = meta.fractionDigits,
     )
     val groups = remember(meta.bandHz) { meta.bandHz.withIndex().toList().chunked(4) }
     groups.forEach { group ->
@@ -430,8 +408,9 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
     Slider(
         value = draft[selected].toFloat(),
         onValueChange = { value ->
-            draft = draft.mapIndexed { index, old ->
-                if (index == selected) value.roundToInt().toShort() else old
+            val next = value.roundToInt().toShort().coerceIn(meta.min, meta.max)
+            if (next != draft[selected]) {
+                draft = draft.mapIndexed { index, old -> if (index == selected) next else old }
             }
         },
         valueRange = meta.min.toFloat()..meta.max.toFloat(),
@@ -443,16 +422,19 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
+        StudioButton(
+            text = "Discard",
             onClick = { draft = setting.value },
             enabled = changed,
             modifier = Modifier.weight(1f),
-        ) { Text("Discard") }
-        Button(
+        )
+        StudioButton(
+            text = "Apply EQ",
             onClick = { onApply(draft) },
             enabled = changed,
             modifier = Modifier.weight(1f),
-        ) { Text("Apply EQ") }
+            primary = true,
+        )
     }
 }
 
@@ -490,19 +472,7 @@ private fun SettingsLink(screen: ScreenInfo, onClick: () -> Unit) {
 
 @Composable
 private fun StudioCard(content: @Composable () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            content()
-        }
-    }
+    StudioPanel { content() }
 }
 
 @Composable
@@ -531,7 +501,6 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
     val information = setting as? Setting.InformationSetting
     val raw = information?.value
     val fraction = remember(raw) { batteryFraction(raw) }
-    val track = MaterialTheme.colorScheme.outlineVariant
     val accent = MaterialTheme.colorScheme.primary
     Column(
         modifier,
@@ -557,20 +526,7 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
                 )
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(5.dp)) {
-            val gap = 3.dp.toPx()
-            val barWidth = (size.width - 4 * gap) / 5
-            if (barWidth > 0) {
-                for (index in 0 until 5) {
-                    drawRoundRect(
-                        color = if (fraction != null && (index + 1) / 5f <= fraction) accent else track,
-                        topLeft = Offset(index * (barWidth + gap), 0f),
-                        size = Size(barWidth, size.height),
-                        cornerRadius = CornerRadius(1.dp.toPx()),
-                    )
-                }
-            }
-        }
+        StudioStepBar(fraction?.let { (it * 5).roundToInt() }, 5)
     }
 }
 
@@ -599,34 +555,7 @@ private fun IntensitySlider(setting: Setting.I32RangeSetting, onChange: (Int) ->
     if (range.end <= range.start || range.step <= 0) return
     if (range.start == 1 && range.end == 5 && range.step == 1) {
         Text("Manual intensity", style = MaterialTheme.typography.labelLarge)
-        Row(
-            Modifier.fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            for (level in 1..5) {
-                val selected = level == setting.value
-                val colors = MaterialTheme.colorScheme
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .selectable(
-                            selected = selected,
-                            onClick = { if (!selected) onChange(level) },
-                            role = Role.RadioButton,
-                        ),
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (selected) colors.primary else colors.surfaceContainer,
-                    contentColor = if (selected) colors.onPrimary else colors.onSurface,
-                ) {
-                    Text(
-                        level.toString(),
-                        modifier = Modifier.padding(vertical = 14.dp),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-        }
+        StudioSegmented((1..5).toList(), setting.value, { it.toString() }, onChange)
         return
     }
     var draft by remember(setting.value, range) { mutableFloatStateOf(setting.value.toFloat()) }
@@ -657,17 +586,5 @@ private fun IntensitySlider(setting: Setting.I32RangeSetting, onChange: (Int) ->
 
 @Composable
 private fun StudioToggle(id: String, setting: Setting.ToggleSetting, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val label = translateSettingId(id)
-        Text(label, Modifier.weight(1f))
-        Switch(
-            checked = setting.value,
-            onCheckedChange = onChange,
-            modifier = Modifier.semantics { contentDescription = label },
-        )
-    }
+    StudioSwitchRow(translateSettingId(id), setting.value, onChange)
 }
