@@ -24,16 +24,19 @@ import com.oppzippy.openscq30.features.soundcoredevice.service.DeviceConnectionM
 import com.oppzippy.openscq30.lib.wrapper.PairedDevice
 import com.oppzippy.openscq30.ui.deviceselection.DeviceSelectionScreen
 import com.oppzippy.openscq30.ui.devicesettings.DeviceSettingsScreen
+import com.oppzippy.openscq30.ui.theme.GraphiteStudioTheme
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
 import com.oppzippy.openscq30.ui.utils.Loading
 
 @Composable
 fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
     viewModel.toastHandler.Show()
+    val darkTheme = prefersDarkTheme()
     OpenSCQ30Theme(
-        darkTheme = prefersDarkTheme(),
+        darkTheme = darkTheme,
         dynamicColor = prefersDynamicColor(),
     ) {
+        GraphiteStudioTheme(darkTheme = darkTheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
@@ -130,5 +133,6 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
     }
 }
