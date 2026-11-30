@@ -478,15 +478,30 @@ private fun HardwareEqEditor(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    ReadOnlyEqualizer(
-        modifier = Modifier.fillMaxWidth().height(100.dp),
-        color = MaterialTheme.colorScheme.primary,
-        bands = meta.bandHz,
-        values = draft,
-        minValue = meta.min,
-        maxValue = meta.max,
-        fractionDigits = meta.fractionDigits,
-    )
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier.height(100.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("${meta.max / divisor}", style = MaterialTheme.typography.labelSmall)
+            Text("dB", style = MaterialTheme.typography.labelSmall)
+            Text("${meta.min / divisor}", style = MaterialTheme.typography.labelSmall)
+        }
+        ReadOnlyEqualizer(
+            modifier = Modifier.weight(1f).height(100.dp),
+            color = MaterialTheme.colorScheme.primary,
+            bands = meta.bandHz,
+            values = draft,
+            minValue = meta.min,
+            maxValue = meta.max,
+            fractionDigits = meta.fractionDigits,
+            selectedBand = selected,
+        )
+    }
     val groups = remember(meta.bandHz) { meta.bandHz.indices.toList().chunked(4) }
     groups.forEach { group ->
         StudioSegmented(
@@ -499,8 +514,16 @@ private fun HardwareEqEditor(
             onSelect = onBandChange,
         )
     }
-    Text("${meta.bandHz[selected]} Hz · ${draft[selected] / divisor} dB")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("${meta.bandHz[selected]} Hz")
+        Text(
+            "${draft[selected] / divisor} dB",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
     StudioSlider(
+        modifier = Modifier.testTag("studioEqGain"),
         value = draft[selected].toFloat(),
         onValueChange = { value ->
             val next = value.roundToInt().toShort().coerceIn(meta.min, meta.max)

@@ -30,13 +30,13 @@ fun <Rule : TestRule, A : ComponentActivity> addDemoDevice(
     composeRule: AndroidComposeTestRule<Rule, A>,
     modelName: String,
 ) {
-    composeRule.onNodeWithTag("studioDeviceList").performScrollToNode(hasTestTag("studioAddDevice"))
-    composeRule.onNodeWithTag("studioAddDevice").performClick()
+    val list = composeRule.onNodeWithTag("studioDeviceList")
     if (modelName == translateDeviceModel("SoundcoreA3947")) {
-        composeRule.onNodeWithText("Continue").performClick()
+        list.performScrollToNode(hasTestTag("studioAddDevice"))
+        composeRule.onNodeWithTag("studioAddDevice").performClick()
     } else {
-        composeRule.onNodeWithTag("modelList").performScrollToNode(hasText("Other models (legacy interface)"))
-        composeRule.onNodeWithText("Other models (legacy interface)").performClick()
+        list.performScrollToNode(hasTestTag("studioOtherModels"))
+        composeRule.onNodeWithTag("studioOtherModels").performClick()
         composeRule.onNodeWithTag("modelList").performScrollToNode(hasText(modelName))
         composeRule.onNodeWithText(modelName).performClick()
     }

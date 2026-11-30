@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -30,6 +31,7 @@ fun ReadOnlyEqualizer(
     fractionDigits: Short,
     drawHorizontalGuide: Boolean = true,
     strokeWidthDp: Dp = 2.dp,
+    selectedBand: Int? = null,
 ) {
     if (values.size < 2 || maxValue <= minValue) return
     val contentDescription = bands.take(values.size).map { bandHz ->
@@ -74,7 +76,16 @@ fun ReadOnlyEqualizer(
             )
         }
         for (index in values.indices) {
-            drawCircle(color, strokeWidth * 1.1f, Offset(x(index), y(values[index])))
+            val center = Offset(x(index), y(values[index]))
+            drawCircle(color, strokeWidth * 1.1f, center)
+            if (index == selectedBand) {
+                drawCircle(
+                    color,
+                    strokeWidth * 2.5f,
+                    center,
+                    style = Stroke(strokeWidth),
+                )
+            }
         }
     }
 }

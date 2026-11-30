@@ -191,7 +191,10 @@ jobs:
           profile: pixel_2
           disable-animations: true
           working-directory: android
-          script: ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
+          script: |
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

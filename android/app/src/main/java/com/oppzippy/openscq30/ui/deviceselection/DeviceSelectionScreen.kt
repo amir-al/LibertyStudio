@@ -27,6 +27,7 @@ import com.oppzippy.openscq30.lib.wrapper.ConnectionDescriptor
 import com.oppzippy.openscq30.lib.wrapper.PairedDevice
 import com.oppzippy.openscq30.ui.deviceselection.screens.AppInfoScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
+import com.oppzippy.openscq30.ui.deviceselection.screens.LIBERTY_MODEL
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectModelForPairingScreen
 import com.oppzippy.openscq30.ui.settings.SettingsPage
@@ -90,7 +91,8 @@ private fun DeviceSelectionContent(
                     devices = viewModel.pairedDevices.collectAsState().value,
                     onDeviceClick = { onDeviceSelected(it) },
                     onUnpair = { viewModel.unpair(activity, it) },
-                    onAddDeviceClick = { navController.navigate(Screen.SelectModelForPairing) },
+                    onAddDeviceClick = { navController.navigate(Screen.SelectDeviceForPairing(LIBERTY_MODEL)) },
+                    onOtherModelsClick = { navController.navigate(Screen.SelectModelForPairing) },
                     onRefreshClick = { viewModel.refreshPairedDevices() },
                     onSettingsClick = { navController.navigate(Screen.Settings) },
                     onInfoClick = { navController.navigate(Screen.Info) },
@@ -139,6 +141,7 @@ private fun DeviceSelectionContent(
                 SelectModelForPairingScreen(
                     onModelSelected = { navController.navigate(Screen.SelectDeviceForPairing(it)) },
                     onBackClick = { navController.popBackStack() },
+                    legacyOnly = true,
                 )
             }
 

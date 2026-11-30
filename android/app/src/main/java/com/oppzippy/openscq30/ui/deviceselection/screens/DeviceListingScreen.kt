@@ -55,6 +55,7 @@ fun DeviceListingScreen(
     onSettingsClick: () -> Unit = {},
     onUnpair: (PairedDevice) -> Unit = {},
     onAddDeviceClick: () -> Unit = {},
+    onOtherModelsClick: () -> Unit = {},
 ) {
     val primaryDevices = remember(devices) { devices.orEmpty().filter { it.model == LIBERTY_MODEL } }
     val legacyDevices = remember(devices) { devices.orEmpty().filter { it.model != LIBERTY_MODEL } }
@@ -118,7 +119,9 @@ fun DeviceListingScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -187,6 +190,12 @@ fun DeviceListingScreen(
                     ) {
                         Text("Add another device")
                     }
+                }
+                TextButton(
+                    onClick = onOtherModelsClick,
+                    modifier = Modifier.fillMaxWidth().testTag("studioOtherModels"),
+                ) {
+                    Text("Other models")
                 }
                 Text(
                     "LOCAL CONTROL / NO ACCOUNT REQUIRED",

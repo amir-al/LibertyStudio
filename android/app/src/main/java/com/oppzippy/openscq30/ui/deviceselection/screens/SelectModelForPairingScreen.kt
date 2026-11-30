@@ -42,8 +42,12 @@ import com.oppzippy.openscq30.ui.theme.StudioButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectModelForPairingScreen(onModelSelected: (String) -> Unit, onBackClick: () -> Unit) {
-    var showLegacy by rememberSaveable { mutableStateOf(false) }
+fun SelectModelForPairingScreen(
+    onModelSelected: (String) -> Unit,
+    onBackClick: () -> Unit,
+    legacyOnly: Boolean = false,
+) {
+    var showLegacy by rememberSaveable { mutableStateOf(legacyOnly) }
     var search by rememberSaveable { mutableStateOf("") }
     val allModels = remember(showLegacy) {
         if (showLegacy) {
@@ -58,7 +62,7 @@ fun SelectModelForPairingScreen(onModelSelected: (String) -> Unit, onBackClick: 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Add device") },
+                title = { Text(if (legacyOnly) "Other models" else "Add device") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(painterResource(R.drawable.arrow_back_24px), stringResource(R.string.back))
@@ -71,33 +75,35 @@ fun SelectModelForPairingScreen(onModelSelected: (String) -> Unit, onBackClick: 
             modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 16.dp).testTag("modelList"),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Text(
-                    "OPTIMIZED FOR",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
-                        Text("Soundcore / A3947", style = MaterialTheme.typography.labelMedium)
-                        LibertyArtwork(Modifier.fillMaxWidth().height(140.dp))
-                        StudioButton(
-                            text = "Continue",
-                            onClick = { onModelSelected(LIBERTY_MODEL) },
-                            modifier = Modifier.fillMaxWidth(),
-                            primary = true,
-                        )
+            if (!legacyOnly) {
+                item {
+                    Text(
+                        "OPTIMIZED FOR",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
+                            Text("Soundcore / A3947", style = MaterialTheme.typography.labelMedium)
+                            LibertyArtwork(Modifier.fillMaxWidth().height(140.dp))
+                            StudioButton(
+                                text = "Continue",
+                                onClick = { onModelSelected(LIBERTY_MODEL) },
+                                modifier = Modifier.fillMaxWidth(),
+                                primary = true,
+                            )
+                        }
                     }
                 }
-            }
-            item {
-                TextButton(onClick = { showLegacy = !showLegacy }) {
-                    Text(if (showLegacy) "Hide other models" else "Other models (legacy interface)")
+                item {
+                    TextButton(onClick = { showLegacy = !showLegacy }) {
+                        Text(if (showLegacy) "Hide other models" else "Other models (legacy interface)")
+                    }
                 }
             }
             if (showLegacy) {

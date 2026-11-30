@@ -41,8 +41,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -133,17 +136,24 @@ internal fun <T> StudioSegmented(
     val c = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val fontScale = LocalDensity.current.fontScale
+        val density = LocalDensity.current
         val labels = options.map { label(it) }
-        val longest = labels.maxOfOrNull { it.length } ?: 0
-        val perOption = maxWidth.value / options.size.coerceAtLeast(1)
-        if (fontScale > 1.3f || perOption < longest * 8f * fontScale + 12f) {
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.bodyMedium
+        val longest = labels.maxOfOrNull { text ->
+            measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width
+        } ?: 0
+        val perOption = with(density) { maxWidth.toPx() } / options.size.coerceAtLeast(1)
+        val horizontalPadding = with(density) { 12.dp.toPx() }
+        if (density.fontScale > 1.3f || perOption < longest + horizontalPadding) {
             Column(
                 Modifier.fillMaxWidth().clip(shape).border(1.dp, c.outlineVariant, shape).selectableGroup(),
             ) {
                 options.forEachIndexed { index, option ->
                     val on = option == selected
-                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.outlineVariant))
+                    if (index > 0) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(c.outlineVariant))
+                    }
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .background(if (on) c.secondaryContainer else Color.Transparent)
@@ -279,7 +289,8 @@ internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, 
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                        .testTag("studioTab:${label(tab)}")
+                        .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(tab) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(

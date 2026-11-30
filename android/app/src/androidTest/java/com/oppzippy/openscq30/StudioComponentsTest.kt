@@ -3,28 +3,36 @@ package com.oppzippy.openscq30
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
+import com.oppzippy.openscq30.lib.wrapper.Equalizer
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
+import com.oppzippy.openscq30.ui.devicesettings.Screen
+import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
@@ -68,7 +76,7 @@ class StudioComponentsTest {
                 }
             }
         }
-        composeRule.onNodeWithText("Sound").performClick().assertIsSelected()
+        composeRule.onNodeWithTag("studioTab:Sound").performClick().assertIsSelected()
         composeRule.runOnIdle { assertEquals(1, selected.intValue) }
     }
 
@@ -202,5 +210,91 @@ class StudioComponentsTest {
             }
         }
         composeRule.onNodeWithText("Simulated earbuds. No physical Bluetooth connection.").assertIsDisplayed()
+    }
+
+    @Test
+    fun largeTextSegmentsRemainReachable() {
+        val selected = mutableIntStateOf(0)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
+                MaterialTheme {
+                    Box(Modifier.width(320.dp)) {
+                        StudioSegmented(
+                            options = listOf(0, 1, 2),
+                            selected = selected.intValue,
+                            label = { listOf("Normal", "ANC", "Transparency")[it] },
+                            onSelect = { selected.intValue = it },
+                        )
+                    }
+                }
+            }
+        }
+        val transparency = composeRule.onNodeWithText("Transparency")
+        val initialHeight = transparency.fetchSemanticsNode().boundsInRoot.height
+        transparency.assertIsDisplayed().performClick().assertIsSelected()
+        assertEquals(initialHeight, transparency.fetchSemanticsNode().boundsInRoot.height, 0.1f)
+    }
+
+    @Test
+    fun consolidatedControlsKeepHardwareSettingIds() {
+        var writes = emptyList<Pair<String, Value>>()
+        composeRule.setContent {
+            MaterialTheme {
+                LibertyDashboard(
+                    screens = listOf(Screen.SettingsCategory("buttonConfiguration").screenInfo()),
+                    settings = listOf(
+                        "normalModeInCycle" to Setting.ToggleSetting(false),
+                        "resetButtonsToDefault" to Setting.Action(),
+                    ),
+                    setSettings = { writes = it },
+                    onNavigation = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("studioTab:Controls").performClick()
+        val page = composeRule.onNodeWithTag("studioPage")
+        val cycle = translateSettingId("normalModeInCycle")
+        page.performScrollToNode(hasText(cycle))
+        composeRule.onNodeWithText(cycle).performClick()
+        composeRule.runOnIdle { assertEquals(listOf("normalModeInCycle" to true.toValue()), writes) }
+        page.performScrollToNode(hasText("Reset gestures"))
+        composeRule.onNodeWithText("Reset gestures").performClick()
+        composeRule.onNodeWithText("Reset").performClick()
+        composeRule.runOnIdle { assertEquals(listOf("resetButtonsToDefault" to true.toValue()), writes) }
+    }
+
+    @Test
+    fun equalizerDraftSurvivesTabSwitchWithoutHardwareWrite() {
+        var writes = emptyList<Pair<String, Value>>()
+        val values = List<Short>(8) { 0 }
+        val metadata = Equalizer(
+            bandHz = listOf(100u, 200u, 400u, 800u, 1600u, 3200u, 6400u, 12800u),
+            fractionDigits = 1,
+            min = -60,
+            max = 60,
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                LibertyDashboard(
+                    screens = emptyList(),
+                    settings = listOf("volumeAdjustments" to Setting.EqualizerSetting(metadata, false, values)),
+                    setSettings = { writes = it },
+                    onNavigation = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("studioTab:Sound").performClick()
+        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText("Custom curve"))
+        composeRule.onNodeWithTag("studioEqGain").performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
+        composeRule.runOnIdle { assertEquals(emptyList<Pair<String, Value>>(), writes) }
+        composeRule.onNodeWithTag("studioTab:Controls").performClick()
+        composeRule.onNodeWithTag("studioTab:Sound").performClick()
+        composeRule.onNodeWithText("Unsaved").assertExists()
+        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText("Apply EQ"))
+        composeRule.onNodeWithText("Apply EQ").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("volumeAdjustments" to (listOf<Short>(20) + values.drop(1)).toValue()), writes)
+        }
     }
 }
