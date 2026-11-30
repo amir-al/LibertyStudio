@@ -2,11 +2,8 @@ package com.oppzippy.openscq30.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,12 +54,7 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                 AnimatedContent(
                     targetState = isConnected,
                     transitionSpec = {
-                        val widthDivisor = if (targetState) 2 else -2
-                        slideInHorizontally { width -> width / widthDivisor } + fadeIn() togetherWith
-                            slideOutHorizontally { width -> width / -widthDivisor } + fadeOut() using
-                            SizeTransform(
-                                clip = false,
-                            )
+                        EnterTransition.None togetherWith ExitTransition.None
                     },
                     label = "Selection to Settings animation",
                 ) { animationIsConnected ->

@@ -144,7 +144,13 @@ internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (Stri
     StudioSegmented(
         options = choices,
         selected = choices.firstOrNull { it.first == setting.value },
-        label = { (value, label) -> if (value == "NoiseCanceling") "ANC" else label },
+        label = { (value, label) ->
+            when (value) {
+                "NoiseCanceling" -> "ANC"
+                "Transparency" -> "Ambient"
+                else -> label
+            }
+        },
         onSelect = { onSelect(it.first) },
     )
 }

@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,10 +33,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -85,10 +90,16 @@ fun LibertyDashboard(
     val page = StudioPage.valueOf(pageName)
     var controlSide by rememberSaveable { mutableStateOf("Left") }
     val colorScheme = MaterialTheme.colorScheme
+    val pageState = rememberSaveableStateHolder()
+    val eqSetting = state["volumeAdjustments"] as? Setting.EqualizerSetting
+    var eqDraft by remember(eqSetting) { mutableStateOf(eqSetting?.value.orEmpty()) }
+    var selectedBand by remember(eqSetting) { mutableIntStateOf(0) }
+    var showAdvanced by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(colorScheme.background)) {
-        key(page) {
+        pageState.SaveableStateProvider(page.name) {
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("studioPage"),
+                state = rememberLazyListState(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(8.dp, 8.dp, 8.dp, 20.dp),
             ) {
@@ -105,10 +116,11 @@ fun LibertyDashboard(
                             NoisePanel(
                                 state = state,
                                 onWrite = { id, value -> setSettings(listOf(id to value)) },
-                                onDetails = categories["soundModes"]?.let { info ->
-                                    { onNavigation(info.baseRoute) }
-                                },
+                                onDetails = null,
                             )
+                        }
+                        item {
+                            SettingsLink(Screen.QuickPresets.screenInfo) { onNavigation(Screen.QuickPresets) }
                         }
                         if ("equalizer" in categories) {
                             item {
@@ -130,24 +142,40 @@ fun LibertyDashboard(
                                 }
                                 HorizontalDivider()
                                 HardwareEqEditor(
-                                    setting = state["volumeAdjustments"] as? Setting.EqualizerSetting,
+                                    setting = eqSetting,
+                                    draft = eqDraft,
+                                    selected = selectedBand,
+                                    onDraftChange = { eqDraft = it },
+                                    onBandChange = { selectedBand = it },
                                     onApply = { values ->
                                         setSettings(listOf("volumeAdjustments" to values.toValue()))
                                     },
                                 )
                                 categories["equalizer"]?.let { info ->
                                     TextButton(onClick = { onNavigation(info.baseRoute) }) {
-                                        Text("All EQ presets and saved profiles")
+                                        Text("Preset library and saved profiles")
                                     }
                                 }
                             }
                         }
                         item {
-                            QuickControls(
+                            SettingGroup(
+                                "Audio features",
                                 state,
-                                listOf("surroundSound", "gamingMode", "soundLeakCompensation"),
-                                onWrite = { id, value -> setSettings(listOf(id to value)) },
+                                listOf("ldac", "surroundSound", "gamingMode", "soundLeakCompensation"),
+                                setSettings,
                             )
+                        }
+                        item {
+                            StudioCard(spacing = 2.dp) {
+                                categories["equalizerImportExport"]?.let { info ->
+                                    SettingsLink(info) { onNavigation(info.baseRoute) }
+                                    HorizontalDivider()
+                                }
+                                SettingsLink(Screen.MigrateLegacyEqualizerProfiles.screenInfo) {
+                                    onNavigation(Screen.MigrateLegacyEqualizerProfiles)
+                                }
+                            }
                         }
                     }
 
@@ -171,10 +199,48 @@ fun LibertyDashboard(
                                 }
                             }
                         }
-                        categories["buttonConfiguration"]?.let { info ->
+                        item {
+                            SettingGroup(
+                                "Noise mode cycle",
+                                state,
+                                listOf("normalModeInCycle", "transparencyModeInCycle", "noiseCancelingModeInCycle"),
+                                setSettings,
+                            )
+                        }
+                        item {
+                            SettingGroup(
+                                "Touch preferences",
+                                state,
+                                listOf("touchLock", "touchTone"),
+                                setSettings,
+                            )
+                        }
+                        if (state["resetButtonsToDefault"] is Setting.Action) {
                             item {
-                                TextButton(onClick = { onNavigation(info.baseRoute) }) {
-                                    Text("All gesture options and reset")
+                                var confirmReset by rememberSaveable { mutableStateOf(false) }
+                                StudioButton(
+                                    text = "Reset gestures",
+                                    onClick = { confirmReset = true },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    destructive = true,
+                                )
+                                if (confirmReset) {
+                                    AlertDialog(
+                                        onDismissRequest = { confirmReset = false },
+                                        title = { Text("Reset gestures?") },
+                                        text = { Text("Restore the earbuds' default button configuration.") },
+                                        confirmButton = {
+                                            TextButton(onClick = {
+                                                confirmReset = false
+                                                setSettings(listOf("resetButtonsToDefault" to true.toValue()))
+                                            }) { Text("Reset") }
+                                        },
+                                        dismissButton = {
+                                            TextButton(onClick = { confirmReset = false }) {
+                                                Text(stringResource(R.string.cancel))
+                                            }
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -183,36 +249,46 @@ fun LibertyDashboard(
                     StudioPage.Device -> {
                         item { PageHeading("Device") }
                         item {
-                            QuickControls(
+                            SettingGroup(
+                                "Wear and power",
                                 state,
-                                listOf("autoPlayPause", "touchLock", "touchTone", "wearingTone"),
-                                onWrite = { id, value -> setSettings(listOf(id to value)) },
+                                listOf("autoPlayPause", "wearingTone", "lowBatteryPrompt", "autoPowerOff"),
+                                setSettings,
                             )
                         }
                         item {
-                            val ldac = state["ldac"] as? Setting.ToggleSetting
-                            if (ldac != null) {
-                                StudioCard {
-                                    SectionHeader("High-resolution audio")
-                                    StudioToggle("ldac", ldac) { value ->
-                                        setSettings(listOf("ldac" to value.toValue()))
-                                    }
-                                    Text(
-                                        "Enables LDAC on the earbuds. The phone chooses the active codec.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                            SettingGroup(
+                                "Volume protection",
+                                state,
+                                listOf("limitHighVolume", "limitHighVolumeDbLimit", "limitHighVolumeRefreshRate"),
+                                setSettings,
+                            )
+                        }
+                        item {
+                            StudioCard(spacing = 2.dp) {
+                                categories["deviceInformation"]?.let { info ->
+                                    SettingsLink(info) { onNavigation(info.baseRoute) }
+                                    HorizontalDivider()
+                                }
+                                SettingsLink(Screen.StatusNotification.screenInfo) {
+                                    onNavigation(Screen.StatusNotification)
                                 }
                             }
                         }
                         item {
-                            Text("All device settings", style = MaterialTheme.typography.titleLarge)
+                            StudioButton(
+                                text = if (showAdvanced) "Hide all settings" else "Advanced / all settings",
+                                onClick = { showAdvanced = !showAdvanced },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
-                        item {
-                            StudioCard(spacing = 2.dp) {
-                                screens.forEachIndexed { index, screen ->
-                                    if (index > 0) HorizontalDivider()
-                                    SettingsLink(screen) { onNavigation(screen.baseRoute) }
+                        if (showAdvanced) {
+                            item {
+                                StudioCard(spacing = 2.dp) {
+                                    screens.forEachIndexed { index, screen ->
+                                        if (index > 0) HorizontalDivider()
+                                        SettingsLink(screen) { onNavigation(screen.baseRoute) }
+                                    }
                                 }
                             }
                         }
@@ -372,17 +448,23 @@ private fun EqSummary(state: Map<String, Setting>) {
 }
 
 @Composable
-private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<Short>) -> Unit) {
+private fun HardwareEqEditor(
+    setting: Setting.EqualizerSetting?,
+    draft: List<Short>,
+    selected: Int,
+    onDraftChange: (List<Short>) -> Unit,
+    onBandChange: (Int) -> Unit,
+    onApply: (List<Short>) -> Unit,
+) {
     if (setting == null || setting.readOnly || setting.value.size < 2) {
         Text("Custom EQ is unavailable. Connect both earbuds to edit.")
         return
     }
     val meta = setting.setting
     if (meta.bandHz.size != setting.value.size || meta.max <= meta.min) return
-    var draft by remember(setting) { mutableStateOf(setting.value) }
+    if (draft.size != meta.bandHz.size || selected !in draft.indices) return
     val changed = draft != setting.value
     val divisor = 10f.pow(meta.fractionDigits.toInt())
-    var selected by remember(setting) { mutableIntStateOf(0) }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -405,18 +487,17 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
         maxValue = meta.max,
         fractionDigits = meta.fractionDigits,
     )
-    val groups = remember(meta.bandHz) { meta.bandHz.withIndex().toList().chunked(4) }
+    val groups = remember(meta.bandHz) { meta.bandHz.indices.toList().chunked(4) }
     groups.forEach { group ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            group.forEach { (index, hz) ->
-                FilterChip(
-                    modifier = Modifier.weight(1f),
-                    selected = selected == index,
-                    onClick = { selected = index },
-                    label = { Text(if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k") },
-                )
-            }
-        }
+        StudioSegmented(
+            options = group,
+            selected = selected,
+            label = { index ->
+                val hz = meta.bandHz[index]
+                if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k"
+            },
+            onSelect = onBandChange,
+        )
     }
     Text("${meta.bandHz[selected]} Hz · ${draft[selected] / divisor} dB")
     StudioSlider(
@@ -424,7 +505,7 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
         onValueChange = { value ->
             val next = value.roundToInt().toShort().coerceIn(meta.min, meta.max)
             if (next != draft[selected]) {
-                draft = draft.mapIndexed { index, old -> if (index == selected) next else old }
+                onDraftChange(draft.mapIndexed { index, old -> if (index == selected) next else old })
             }
         },
         valueRange = meta.min.toFloat()..meta.max.toFloat(),
@@ -439,7 +520,7 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StudioButton(
             text = "Discard",
-            onClick = { draft = setting.value },
+            onClick = { onDraftChange(setting.value) },
             enabled = changed,
             modifier = Modifier.weight(1f),
         )
@@ -454,13 +535,23 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
 }
 
 @Composable
-private fun QuickControls(state: Map<String, Setting>, ids: List<String>, onWrite: (String, Value) -> Unit) {
-    val controls = ids.mapNotNull { id -> (state[id] as? Setting.ToggleSetting)?.let { id to it } }
+private fun SettingGroup(
+    title: String,
+    state: Map<String, Setting>,
+    ids: List<String>,
+    setSettings: (List<Pair<String, Value>>) -> Unit,
+) {
+    val controls = ids.mapNotNull { id -> state[id]?.let { id to it } }
     if (controls.isEmpty()) return
     StudioCard(spacing = 4.dp) {
-        SectionHeader("Quick controls")
-        controls.forEach { (id, setting) ->
-            StudioToggle(id, setting) { value -> onWrite(id, value.toValue()) }
+        SectionHeader(title)
+        controls.forEachIndexed { index, (id, setting) ->
+            key(id) {
+                if (index > 0) HorizontalDivider()
+                StudioSettingRow(id, setting) { settingId, value ->
+                    setSettings(listOf(settingId to value))
+                }
+            }
         }
     }
 }

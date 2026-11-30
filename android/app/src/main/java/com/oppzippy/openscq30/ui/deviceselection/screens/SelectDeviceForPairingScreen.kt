@@ -44,7 +44,9 @@ fun SelectDeviceForPairingScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (model == LIBERTY_MODEL) "Connect Liberty 4 NC" else {
+                        text = if (model == LIBERTY_MODEL) {
+                            "Connect Liberty 4 NC"
+                        } else {
                             stringResource(id = R.string.select_x, translateDeviceModel(model))
                         },
                         style = MaterialTheme.typography.titleLarge,

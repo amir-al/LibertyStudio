@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -38,10 +39,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -131,53 +132,77 @@ internal fun <T> StudioSegmented(
 ) {
     val c = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .clip(shape)
-            .border(1.dp, c.outlineVariant, shape)
-            .selectableGroup(),
-    ) {
-        options.forEachIndexed { i, option ->
-            if (i > 0) {
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(c.outlineVariant),
-                )
-            }
-            val on = option == selected
-            val inner = MaterialTheme.shapes.small
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = 48.dp)
-                    .then(
-                        when {
-                            on && primary -> Modifier.background(c.primary)
-                            on -> Modifier.border(1.5.dp, c.primary, inner)
-                            else -> Modifier
-                        },
-                    )
-                    .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val fontScale = LocalDensity.current.fontScale
+        val labels = options.map { label(it) }
+        val longest = labels.maxOfOrNull { it.length } ?: 0
+        val perOption = maxWidth.value / options.size.coerceAtLeast(1)
+        if (fontScale > 1.3f || perOption < longest * 8f * fontScale + 12f) {
+            Column(
+                Modifier.fillMaxWidth().clip(shape).border(1.dp, c.outlineVariant, shape).selectableGroup(),
             ) {
-                StudioInk(
-                    label(option),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    ),
-                    color = when {
-                        on && primary -> c.onPrimary
-                        on -> c.primary
-                        else -> c.onSurfaceVariant
-                    },
-                    textAlign = TextAlign.Center,
-                )
+                options.forEachIndexed { index, option ->
+                    val on = option == selected
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.outlineVariant))
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .background(if (on) c.secondaryContainer else Color.Transparent)
+                            .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        StudioInk(labels[index], color = if (on) c.onSecondaryContainer else c.onSurface)
+                    }
+                }
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .clip(shape)
+                    .border(1.dp, c.outlineVariant, shape)
+                    .selectableGroup(),
+            ) {
+                options.forEachIndexed { i, option ->
+                    if (i > 0) {
+                        Box(
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(c.outlineVariant),
+                        )
+                    }
+                    val on = option == selected
+                    val inner = MaterialTheme.shapes.small
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
+                            .then(
+                                when {
+                                    on && primary -> Modifier.background(c.primary)
+                                    on -> Modifier.border(1.5.dp, c.primary, inner)
+                                    else -> Modifier
+                                },
+                            )
+                            .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        StudioInk(
+                            labels[i],
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = when {
+                                on && primary -> c.onPrimary
+                                on -> c.primary
+                                else -> c.onSurfaceVariant
+                            },
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }

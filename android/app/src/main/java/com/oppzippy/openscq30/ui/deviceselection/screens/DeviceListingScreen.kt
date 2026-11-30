@@ -114,38 +114,28 @@ fun DeviceListingScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
-                        LibertyArtwork(Modifier.fillMaxWidth().height(112.dp))
-                        Text(
-                            "Noise control · Sound profiles · Touch controls",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        StudioButton(
-                            text = if (primaryDevices.size == 1) {
-                                if (primaryDevices.single().isDemo) "Open demo controls" else "Open controls"
-                            } else {
-                                "Add Liberty 4 NC"
-                            },
-                            primary = true,
-                            modifier = Modifier.fillMaxWidth().then(
-                                if (primaryDevices.size == 1) Modifier else Modifier.testTag("studioAddDevice"),
-                            ),
-                            onClick = {
-                                if (primaryDevices.size == 1) {
-                                    onDeviceClick(primaryDevices.single())
-                                } else {
-                                    onAddDeviceClick()
-                                }
-                            },
-                        )
+            if (primaryDevices.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Liberty 4 NC", style = MaterialTheme.typography.headlineMedium)
+                            LibertyArtwork(Modifier.fillMaxWidth().height(112.dp))
+                            Text(
+                                "Noise control · Sound profiles · Touch controls",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            StudioButton(
+                                text = "Add Liberty 4 NC",
+                                primary = true,
+                                modifier = Modifier.fillMaxWidth().testTag("studioAddDevice"),
+                                onClick = onAddDeviceClick,
+                            )
+                        }
                     }
                 }
             }
@@ -190,7 +180,7 @@ fun DeviceListingScreen(
                 }
             }
             item {
-                if (primaryDevices.size == 1) {
+                if (primaryDevices.isNotEmpty()) {
                     OutlinedButton(
                         onClick = onAddDeviceClick,
                         modifier = Modifier.fillMaxWidth().testTag("studioAddDevice"),

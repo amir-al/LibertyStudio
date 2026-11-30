@@ -62,6 +62,7 @@ jobs:
           git diff --no-renames --name-only -z "$upstream" HEAD -- > "$changed"
           while IFS= read -r -d '' path; do
             case "$path" in
+              "$ui"/OpenSCQ30Root.kt|\
               "$ui"/devicesettings/DeviceSettingsScreen.kt|\
               "$ui"/devicesettings/screens/LibertyDashboard.kt|\
               "$ui"/devicesettings/screens/LibertyEqGraph.kt|\

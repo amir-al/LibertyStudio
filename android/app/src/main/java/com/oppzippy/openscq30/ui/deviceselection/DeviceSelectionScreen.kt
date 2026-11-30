@@ -5,10 +5,8 @@ package com.oppzippy.openscq30.ui.deviceselection
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,18 +78,10 @@ private fun DeviceSelectionContent(
         NavHost(
             navController = navController,
             startDestination = Screen.Connect,
-            enterTransition = {
-                slideInHorizontally { width -> width / 2 } + fadeIn()
-            },
-            exitTransition = {
-                slideOutHorizontally { width -> -width / 2 } + fadeOut()
-            },
-            popEnterTransition = {
-                slideInHorizontally { width -> -width / 2 } + fadeIn()
-            },
-            popExitTransition = {
-                slideOutHorizontally { width -> width / 2 } + fadeOut()
-            },
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
         ) {
             composable<Screen.Connect> {
                 val activity = LocalActivity.current!!

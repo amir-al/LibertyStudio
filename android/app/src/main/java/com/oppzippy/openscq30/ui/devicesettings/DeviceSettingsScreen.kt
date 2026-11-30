@@ -1,9 +1,7 @@
 package com.oppzippy.openscq30.ui.devicesettings
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -185,18 +183,10 @@ private fun DeviceSettingsNavigationScreen(
                 modifier = Modifier
                     .padding(innerPadding)
                     .padding(horizontal = 8.dp),
-                enterTransition = {
-                    slideInHorizontally { width -> width / 2 } + fadeIn()
-                },
-                exitTransition = {
-                    slideOutHorizontally { width -> -width / 2 } + fadeOut()
-                },
-                popEnterTransition = {
-                    slideInHorizontally { width -> -width / 2 } + fadeIn()
-                },
-                popExitTransition = {
-                    slideOutHorizontally { width -> width / 2 } + fadeOut()
-                },
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
             ) {
                 composable<Screen.ScreenSelection> {
                     val navigate: (Screen) -> Unit = { screen ->

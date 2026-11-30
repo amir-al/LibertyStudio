@@ -106,91 +106,97 @@ private fun FallbackSettingCategoryScreen(
             settings.forEachIndexed { index, (settingId, setting) ->
                 key(settingId) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    val name = translateSettingId(settingId)
-                    when (setting) {
-                        is Setting.ToggleSetting -> Toggle(
-                            name = name,
-                            isEnabled = setting.value,
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.EqualizerSetting -> Equalizer(
-                            name = name,
-                            setting = setting,
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.I32RangeSetting -> I32Range(
-                            name = name,
-                            range = setting.setting,
-                            value = setting.value,
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.InformationSetting -> InformationSetting(name, setting.translatedValue)
-
-                        is Setting.SelectSetting -> StandardSelect(
-                            name = name,
-                            setting = setting,
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.OptionalSelectSetting -> OptionalSelect(
-                            name = name,
-                            setting = setting,
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.PresetEqualizerProfileSelect -> OptionalSelect(
-                            name = name,
-                            setting = Setting.OptionalSelectSetting(setting = setting.select, value = setting.value),
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.ModifiableSelectSetting -> ModifiableSelect(
-                            name = name,
-                            setting = setting,
-                            onChange = { setSetting(settingId, it) },
-                        )
-
-                        is Setting.MultiSelectSetting -> MultiSelect(
-                            name = name,
-                            setting = setting,
-                            onChange = { setSetting(settingId, it) },
-                        )
-
-                        is Setting.HueColorPicker -> HueColorPicker(
-                            name = name,
-                            hue = setting.hue,
-                            onChange = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.MultiSelectWithRemoveSetting -> MultiSelectWithRemove(
-                            name = name,
-                            setting = setting,
-                            onChange = { setSetting(settingId, it) },
-                        )
-
-                        is Setting.ImportStringSetting -> ImportString(
-                            name = name,
-                            confirmationMessage = setting.confirmationMessage,
-                            onImport = { setSetting(settingId, it.toValue()) },
-                        )
-
-                        is Setting.Action -> Action(
-                            name = name,
-                            onExecute = { setSetting(settingId, true.toValue()) },
-                        )
-
-                        is Setting.TimeOfDay -> TimeOfDay(
-                            name = name,
-                            time = setting.getLocalTime(),
-                            onChange = { setSetting(settingId, (it.hour * 60 + it.minute).toValue()) },
-                        )
-                    }
+                    StudioSettingRow(settingId, setting, ::setSetting)
                 }
             }
         }
+    }
+}
+
+/** Shared original settings dispatch, usable inside a Studio panel without nested scrolling. */
+@Composable
+internal fun StudioSettingRow(settingId: String, setting: Setting, setSetting: (String, Value) -> Unit) {
+    val name = translateSettingId(settingId)
+    when (setting) {
+        is Setting.ToggleSetting -> Toggle(
+            name = name,
+            isEnabled = setting.value,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.EqualizerSetting -> Equalizer(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.I32RangeSetting -> I32Range(
+            name = name,
+            range = setting.setting,
+            value = setting.value,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.InformationSetting -> InformationSetting(name, setting.translatedValue)
+
+        is Setting.SelectSetting -> StandardSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.OptionalSelectSetting -> OptionalSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.PresetEqualizerProfileSelect -> OptionalSelect(
+            name = name,
+            setting = Setting.OptionalSelectSetting(setting = setting.select, value = setting.value),
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.ModifiableSelectSetting -> ModifiableSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it) },
+        )
+
+        is Setting.MultiSelectSetting -> MultiSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it) },
+        )
+
+        is Setting.HueColorPicker -> HueColorPicker(
+            name = name,
+            hue = setting.hue,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.MultiSelectWithRemoveSetting -> MultiSelectWithRemove(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it) },
+        )
+
+        is Setting.ImportStringSetting -> ImportString(
+            name = name,
+            confirmationMessage = setting.confirmationMessage,
+            onImport = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.Action -> Action(
+            name = name,
+            onExecute = { setSetting(settingId, true.toValue()) },
+        )
+
+        is Setting.TimeOfDay -> TimeOfDay(
+            name = name,
+            time = setting.getLocalTime(),
+            onChange = { setSetting(settingId, (it.hour * 60 + it.minute).toValue()) },
+        )
     }
 }
 
