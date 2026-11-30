@@ -83,6 +83,8 @@ jobs:
               "$ui"/deviceselection/screens/AppInfoScreen.kt|\
               "$ui"/settings/Settings.kt|\
               "$ui"/settings/SettingsPage.kt|\
+              android/app/src/main/res/drawable/ic_launcher_foreground.xml|\
+              android/app/src/main/res/drawable/ic_launcher_background.xml|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\
