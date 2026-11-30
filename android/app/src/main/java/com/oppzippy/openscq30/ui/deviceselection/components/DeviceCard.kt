@@ -114,6 +114,7 @@ private fun DeviceModelIcon(modifier: Modifier, model: String) {
         -> HeadphonesIcon(modifier)
 
         "SoundcoreA3116" -> SpeakerIcon(modifier)
+
         "SoundcoreA3926",
         "SoundcoreA3930",
         "SoundcoreA3931",
