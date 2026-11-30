@@ -18,7 +18,7 @@ Liberty Studio is a UI/UX-focused fork of [OpenSCQ30](https://github.com/Oppzipp
 
 ## Installation
 
-1. Open [GitHub Releases](https://github.com/amir-al/LibertyStudio/releases) and choose the desired version. If the archive is still being published, use the matching CI build link in the release history below.
+1. Open [GitHub Releases](https://github.com/amir-al/LibertyStudio/releases) and choose the desired version. The prototype is published; the remaining historical releases are prepared but publication was stopped by GitHub's integration permission error. Until they are published, use the matching CI build links below and the [complete prepared release notes](https://github.com/amir-al/LibertyStudio/blob/release-management/historical-archive/RELEASE_NOTES.md).
 2. Download `liberty-studio-arm64-debug.apk` and its `SHA256SUMS`; verify the checksum using `sha256sum -c SHA256SUMS` from the directory containing both files. Actions artifacts are ZIP files containing the same APK and verification reports.
 3. Install on a compatible ARM64 Android phone. Pair Liberty 4 NC in Android Bluetooth settings, then add it in Liberty Studio. Force-stop other earbud controllers during testing.
 
