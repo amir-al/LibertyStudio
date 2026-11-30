@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
@@ -157,7 +158,7 @@ fun LibertyDashboard(
                             SidePicker(controlSide) { controlSide = it }
                         }
                         item {
-                            StudioCard {
+                            StudioCard(spacing = 4.dp) {
                                 listOf("Single", "Double", "Triple", "Long").forEachIndexed { index, press ->
                                     if (index > 0) HorizontalDivider()
                                     val id = controlSide.lowercase() + press + "Press"
@@ -448,7 +449,7 @@ private fun HardwareEqEditor(setting: Setting.EqualizerSetting?, onApply: (List<
 private fun QuickControls(state: Map<String, Setting>, ids: List<String>, onWrite: (String, Value) -> Unit) {
     val controls = ids.mapNotNull { id -> (state[id] as? Setting.ToggleSetting)?.let { id to it } }
     if (controls.isEmpty()) return
-    StudioCard {
+    StudioCard(spacing = 4.dp) {
         SectionHeader("Quick controls")
         controls.forEach { (id, setting) ->
             StudioToggle(id, setting) { value -> onWrite(id, value.toValue()) }
@@ -477,8 +478,8 @@ private fun SettingsLink(screen: ScreenInfo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun StudioCard(content: @Composable () -> Unit) {
-    StudioPanel { content() }
+private fun StudioCard(spacing: Dp = 12.dp, content: @Composable () -> Unit) {
+    StudioPanel(spacing = spacing) { content() }
 }
 
 @Composable

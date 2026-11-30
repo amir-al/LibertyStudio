@@ -79,7 +79,7 @@ private fun StatusNotificationInner(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        StudioPanel {
+        StudioPanel(spacing = 4.dp) {
             featuredSettingSlots.forEachIndexed { index, settingId ->
                 if (index > 0) HorizontalDivider()
                 OptionalSelect(
@@ -90,7 +90,7 @@ private fun StatusNotificationInner(
                 )
             }
         }
-        StudioPanel {
+        StudioPanel(spacing = 4.dp) {
             quickPresetSlots.forEachIndexed { index, slot ->
                 if (index > 0) HorizontalDivider()
                 OptionalSelect(

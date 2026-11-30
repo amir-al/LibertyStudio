@@ -18,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,6 +45,8 @@ import com.oppzippy.openscq30.lib.wrapper.Select
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
 
 @Composable
 fun QuickPresetsScreen(
@@ -101,18 +104,26 @@ private fun QuickPresetsList(
     if (quickPresets.isNotEmpty()) {
         LazyColumn(Modifier.fillMaxSize()) {
             items(quickPresets) { preset ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(preset.name)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Button(onClick = { onActivate(preset.name) }) {
-                            Text(stringResource(R.string.activate))
-                        }
-                        Button(onClick = { onEdit(preset.name) }) { Text(stringResource(R.string.edit)) }
-                        Button(onClick = { deleteDialog = preset.name }) { Text(stringResource(R.string.delete)) }
+                StudioPanel(Modifier.padding(vertical = 6.dp)) {
+                    Text(preset.name, style = MaterialTheme.typography.titleMedium)
+                    StudioButton(
+                        stringResource(R.string.activate),
+                        { onActivate(preset.name) },
+                        modifier = Modifier.fillMaxWidth(),
+                        primary = true,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StudioButton(
+                            stringResource(R.string.edit),
+                            { onEdit(preset.name) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        StudioButton(
+                            stringResource(R.string.delete),
+                            { deleteDialog = preset.name },
+                            modifier = Modifier.weight(1f),
+                            destructive = true,
+                        )
                     }
                 }
             }

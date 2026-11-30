@@ -69,6 +69,15 @@ jobs:
               "$ui"/theme/PrecisionStudioTheme.kt|\
               "$ui"/theme/LibertyArtwork.kt|\
               "$ui"/theme/PairFreeStudioComponents.kt|\
+              "$ui"/utils/Select.kt|\
+              "$ui"/utils/LabeledSwitch.kt|\
+              "$ui"/devicesettings/screens/SettingCategoryScreen.kt|\
+              "$ui"/devicesettings/screens/StatusNotificationScreen.kt|\
+              "$ui"/devicesettings/composables/Equalizer.kt|\
+              "$ui"/devicesettings/composables/ReadOnlyEqualizer.kt|\
+              "$ui"/devicesettings/screens/categoryoverrides/SoundcoreEqualizerScreen.kt|\
+              "$ui"/devicesettings/screens/QuickPresetsScreen.kt|\
+              "$ui"/settings/Settings.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\
@@ -150,6 +159,10 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -168,7 +181,7 @@ jobs:
       - name: Run Studio UI smoke tests on Android emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -179,7 +192,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: studio-ui-test-results
+          name: studio-ui-test-results-api-${{ matrix.api }}
           path: |
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/

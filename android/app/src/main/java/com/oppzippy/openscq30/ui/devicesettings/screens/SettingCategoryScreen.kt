@@ -101,7 +101,7 @@ private fun FallbackSettingCategoryScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (settings.isEmpty()) return@Column
-        StudioPanel {
+        StudioPanel(spacing = 4.dp) {
             settings.forEachIndexed { index, (settingId, setting) ->
                 key(settingId) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

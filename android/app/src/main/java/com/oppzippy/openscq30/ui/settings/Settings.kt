@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.ThemeType
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Select
@@ -84,15 +83,15 @@ private fun Settings(
             )
         }
 
-        Button(
+        StudioButton(
+            text = stringResource(R.string.copy_logs_to_clipboard),
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onCopyLogs() },
-            content = { Text(stringResource(R.string.copy_logs_to_clipboard)) },
+            onClick = onCopyLogs,
         )
-        Button(
+        StudioButton(
+            text = stringResource(R.string.copy_logs_to_clipboard_unfiltered),
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onCopyLogsUnfiltered() },
-            content = { Text(stringResource(R.string.copy_logs_to_clipboard_unfiltered)) },
+            onClick = onCopyLogsUnfiltered,
         )
     }
 }

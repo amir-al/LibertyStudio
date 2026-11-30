@@ -3,17 +3,28 @@ package com.oppzippy.openscq30
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
+import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
+import com.oppzippy.openscq30.ui.utils.LabeledSwitch
+import com.oppzippy.openscq30.ui.utils.Select
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -83,5 +94,52 @@ class StudioComponentsTest {
         }
         composeRule.onNodeWithText("Add Liberty 4 NC").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, requests) }
+    }
+
+    @Test
+    fun detailSelectorDispatchesOriginalIndex() {
+        val selected = mutableIntStateOf(0)
+        composeRule.setContent {
+            MaterialTheme {
+                Select(
+                    name = "Sound mode",
+                    options = listOf("Normal", "Transparency", "ANC"),
+                    selectedIndex = selected.intValue,
+                    onSelect = { selected.intValue = it },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("Sound mode select").performClick()
+        composeRule.onNodeWithText("Transparency").performClick()
+        composeRule.runOnIdle { assertEquals(1, selected.intValue) }
+    }
+
+    @Test
+    fun detailSwitchRetainsToggleSemantics() {
+        val value = mutableStateOf(false)
+        composeRule.setContent {
+            MaterialTheme {
+                LabeledSwitch("Wind suppression", value.value, { value.value = it })
+            }
+        }
+        composeRule.onNodeWithText("Wind suppression").assertIsOff().performClick().assertIsOn()
+    }
+
+    @Test
+    fun nativeSliderRetainsAccessibleRange() {
+        val value = mutableFloatStateOf(80f)
+        composeRule.setContent {
+            MaterialTheme {
+                StudioSlider(
+                    value = value.floatValue,
+                    onValueChange = { value.floatValue = it },
+                    modifier = Modifier.testTag("limitSlider"),
+                    valueRange = 75f..100f,
+                    steps = 4,
+                )
+            }
+        }
+        composeRule.onNodeWithTag("limitSlider").performSemanticsAction(SemanticsActions.SetProgress) { it(90f) }
+        composeRule.runOnIdle { assertEquals(90f, value.floatValue, 0.001f) }
     }
 }

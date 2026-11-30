@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted from PairFree by Omega-Destroyer and contributors, commit e420b72761da69b70a085c4ed8d646415606e825.
-// Components.kt: Panel, AppButton, StepBar, Segmented, SwitchMark, SwitchRow.
+// Components.kt: Panel, AppButton, StepBar, Segmented, SwitchMark, SwitchRow, ValueRow, Text.
 // ConnectedScreen.kt: TabBar. Original license: GPL-3.0-or-later.
 // Adaptation: map Look tokens to existing MaterialTheme; omit other looks and protocol dependencies.
 package com.oppzippy.openscq30.ui.theme
@@ -45,11 +45,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun StudioPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun StudioPanel(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val shape = MaterialTheme.shapes.medium
     Column(
         modifier
@@ -58,7 +63,7 @@ internal fun StudioPanel(modifier: Modifier = Modifier, content: @Composable Col
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
     )
 }
