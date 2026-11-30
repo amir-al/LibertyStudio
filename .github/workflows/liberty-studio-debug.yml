@@ -92,6 +92,10 @@ jobs:
               "$ui"/deviceselection/screens/DeviceListingScreen.kt|\
               "$ui"/deviceselection/screens/SelectModelForPairingScreen.kt|\
               "$ui"/deviceselection/screens/SelectDeviceForPairingScreen.kt|\
+              "$ui"/deviceselection/components/DeviceCard.kt|\
+              "$ui"/utils/NavItem.kt|\
+              "$ui"/devicesettings/screens/CategorySelectionScreen.kt|\
+              "$ui"/devicesettings/screens/DisconnectedScreen.kt|\
               "$ui"/theme/Theme.kt|\
               android/app/src/test/java/com/oppzippy/openscq30/ui/devicesettings/screens/LibertyDashboardTest.kt|\
               android/app/src/main/res/values/strings.xml|\
