@@ -437,7 +437,6 @@ private fun GraphiteShortcut(
     }
 }
 
-
 private fun currentEqLabel(state: Map<String, Setting>): String {
     val preset = state["presetEqualizerProfile"] as? Setting.PresetEqualizerProfileSelect
     val custom = state["customEqualizerProfile"] as? Setting.ModifiableSelectSetting
@@ -499,7 +498,11 @@ private fun StudioHero(state: Map<String, Setting>, demoSession: Boolean?) {
             batteryFraction((state[it] as? Setting.InformationSetting)?.value) == null
         }
         if (missingBattery) {
-            Text("Battery telemetry unavailable", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            Text(
+                "Battery telemetry unavailable",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.onSurfaceVariant,
+            )
         }
     }
 }

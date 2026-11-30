@@ -397,7 +397,6 @@ internal fun StudioDialog(title: String, onDismiss: () -> Unit, content: @Compos
 }
 
 @Composable
-private fun StudioRadioMark@Composable
 private fun StudioRadioMark(on: Boolean) {
     val c = MaterialTheme.colorScheme
     Box(
