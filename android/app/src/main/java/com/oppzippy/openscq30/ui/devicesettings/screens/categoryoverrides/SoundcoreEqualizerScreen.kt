@@ -4,8 +4,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,8 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,6 +39,7 @@ import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.devicesettings.composables.Equalizer
 import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
 import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
 
 private const val SETTING_ID_PRESET_EQUALIZER_PROFILE = "presetEqualizerProfile"
@@ -92,46 +90,16 @@ object SoundcoreEqualizerScreen : CategoryOverride {
 
         var selectedTabIndex by remember { mutableIntStateOf(if (isPresetSelected) 0 else 1) }
 
-        Column {
-            PrimaryTabRow(selectedTabIndex) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { selectedTabIndex = 0 },
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(stringResource(R.string.preset))
-                            if (isPresetSelected) {
-                                Icon(
-                                    painter = painterResource(R.drawable.check_24px),
-                                    contentDescription = stringResource(R.string.in_effect),
-                                )
-                            }
-                        }
-                    },
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { selectedTabIndex = 1 },
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(stringResource(R.string.custom))
-                            if (!isPresetSelected) {
-                                Icon(
-                                    painter = painterResource(R.drawable.check_24px),
-                                    contentDescription = stringResource(R.string.in_effect),
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StudioSegmented(
+                options = listOf(0, 1),
+                selected = selectedTabIndex,
+                label = { if (it == 0) "Presets" else "Custom" },
+                onSelect = { selectedTabIndex = it },
+            )
             val presetLazyListState = rememberLazyListState(
                 initialFirstVisibleItemIndex = selectedPresetIndex ?: 0,
             )
@@ -205,14 +173,14 @@ private fun Preset(
 ) {
     LazyColumn(
         state = lazyListState,
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         itemsIndexed(
             options.zip(localizedOptions).zip(volumeAdjustments),
         ) { index, (optionAndLocalizedOption, volumeAdjustments) ->
             val localizedOption = optionAndLocalizedOption.second
-            // we want spacing before the first item, so use a spacer rather than LazyColumn's verticalArrangement
-            Spacer(Modifier.height(16.dp))
             PresetCard(
                 index = index,
                 localizedOption = localizedOption,
@@ -248,7 +216,7 @@ private fun PresetCard(
                 Icon(
                     painterResource(R.drawable.check_circle_24px),
                     contentDescription = stringResource(R.string.selected),
-                    tint = colors.primary,
+                    tint = colors.onSurface,
                 )
             }
         }
@@ -264,36 +232,6 @@ private fun PresetCard(
     }
 }
 
-val fallbackPresetGradient = Gradient(84.31, Color(0xFF666666), Color(0xFFAAAAAA))
-val presetGradients = hashMapOf(
-    "SoundcoreSignature" to Gradient(84.31, Color(0xFFF066CD), Color(0xFF98D3FA)),
-    "Acoustic" to Gradient(84.31, Color(0xFFAE6F13), Color(0xFFFEBF63)),
-    "Balanced" to Gradient(84.31, Color(0xFFAE6F13), Color(0xFFFEBF63)),
-    "BassBooster" to Gradient(84.31, Color(0xFF5320F1), Color(0xFFA370FF)),
-    "BassReducer" to Gradient(84.31, Color(0xFF4283F6), Color(0xFF60DCDF)),
-    "VolumeBooster" to Gradient(84.31, Color(0xFF4283F6), Color(0xFF60DCDF)),
-    "Classical" to Gradient(95.69, Color(0xFF111B2B), Color(0xFFE69E52)),
-    "Podcast" to Gradient(84.31, Color(0xFFC33231), Color(0xFFF98D34)),
-    "Dance" to Gradient(95.69, Color(0xFFE7407B), Color(0xFF733BE0)),
-    "Deep" to Gradient(84.31, Color(0xFF18289A), Color(0xFF6878EA)),
-    "Electronic" to Gradient(84.31, Color(0xFF4A3DB8), Color(0xFFE782CF)),
-    "Flat" to Gradient(84.31, Color(0xFF236929), Color(0xFF73B979)),
-    "HipHop" to Gradient(84.31, Color(0xFFF06C14), Color(0xFFEDC359)),
-    "Jazz" to Gradient(84.31, Color(0xFF2C65AD), Color(0xFFB7B2AF)),
-    "Latin" to Gradient(84.31, Color(0xFF7C4C3A), Color(0xFF997F5A)),
-    "Lounge" to Gradient(84.31, Color(0xFF5D9FD6), Color(0xFFE1B584)),
-    "Piano" to Gradient(95.69, Color(0xFFE69E52), Color(0xFF111B2B)),
-    "Pop" to Gradient(95.69, Color(0xFFE91D94), Color(0xFF13ACFC)),
-    "RnB" to Gradient(84.31, Color(0xFF639EFA), Color(0xFFB3EEFF)),
-    "Rock" to Gradient(95.69, Color(0xFFD11836), Color(0xFF733BE0)),
-    "SmallSpeakers" to Gradient(84.31, Color(0xFF733BE0), Color(0xFFE7407B)),
-    "SpokenWord" to Gradient(84.31, Color(0xFF60DCDF), Color(0xFF4283F6)),
-    "TrebleBooster" to Gradient(95.69, Color(0xFF733BE0), Color(0xFFD11836)),
-    "TrebleReducer" to Gradient(84.31, Color(0xFF2A62C8), Color(0xFFB784DC)),
-)
-
-data class Gradient(val angleInDegrees: Double, val left: Color, val right: Color)
-
 @Composable
 fun Custom(
     scrollState: ScrollState,
@@ -307,9 +245,9 @@ fun Custom(
     Column(
         modifier = Modifier
             .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(16.dp))
         ModifiableSelect(
             name = translateSettingId(SETTING_ID_CUSTOM_EQUALIZER_PROFILE),
             showLabel = false,
@@ -320,7 +258,6 @@ fun Custom(
             onAddOption = onAddCustomProfile,
             onRemoveOption = onRemoveCustomProfile,
         )
-        Spacer(Modifier.height(16.dp))
         Equalizer(
             bands = equalizerSetting.setting.bandHz,
             values = equalizerSetting.value,
