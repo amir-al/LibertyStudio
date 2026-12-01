@@ -44,7 +44,7 @@ fun Settings(viewModel: SettingsViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Settings(
+internal fun Settings(
     autoConnect: Boolean,
     onAutoConnectChange: (Boolean) -> Unit,
     theme: ThemeType?,
