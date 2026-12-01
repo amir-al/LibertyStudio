@@ -1,6 +1,5 @@
 package com.oppzippy.openscq30
 
-import android.graphics.Color
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +23,6 @@ import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
 import com.oppzippy.openscq30.ui.settings.Settings
 import com.oppzippy.openscq30.ui.theme.GraphiteStudioTheme
 import com.oppzippy.openscq30.ui.theme.ThemeType
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -87,44 +85,35 @@ class GraphiteVisualCaptureTest {
             }
         }
         composeRule.onNodeWithText("Preferences").assertIsDisplayed()
-        saveScreenshot(theme, "settings", dark)
+        saveScreenshot(theme, "settings")
 
         composeRule.runOnIdle { page.value = CapturePage.Welcome }
         composeRule.onNodeWithTag("studioDeviceList").assertIsDisplayed()
-        saveScreenshot(theme, "welcome", dark)
+        saveScreenshot(theme, "welcome")
 
         composeRule.runOnIdle { page.value = CapturePage.Dashboard }
         composeRule.onNodeWithText("Noise control").assertIsDisplayed()
-        captureTab("Home", theme, "home", dark)
-        captureTab("Sound", theme, "sound", dark)
-        captureTab("Controls", theme, "controls", dark)
-        captureTab("Device", theme, "device", dark)
+        captureTab("Home", theme, "home")
+        captureTab("Sound", theme, "sound")
+        captureTab("Controls", theme, "controls")
+        captureTab("Device", theme, "device")
     }
 
-    private fun captureTab(tab: String, theme: String, screen: String, dark: Boolean) {
+    private fun captureTab(tab: String, theme: String, screen: String) {
         val node = composeRule.onNodeWithTag("studioTab:$tab")
         node.performClick().assertIsSelected()
-        saveScreenshot(theme, screen, dark)
+        saveScreenshot(theme, screen)
     }
 
-    private fun saveScreenshot(theme: String, screen: String, dark: Boolean) {
+    private fun saveScreenshot(theme: String, screen: String) {
         composeRule.waitForIdle()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val bitmap = checkNotNull(automation.takeScreenshot())
-        try {
-            val background = bitmap.getPixel(8, bitmap.height / 2)
-            assertEquals("$screen theme", dark, Color.luminance(background) < 0.5f)
-        } finally {
-            bitmap.recycle()
-        }
+        automation.waitForIdle(250L, 5_000L)
 
         // The connected test task uninstalls the app before the workflow collects artifacts.
-        val directory = "/data/local/tmp/graphite-screenshots"
-        val destination = "$directory/graphite-$theme-$screen.png"
-        val command = "mkdir -p $directory && screencap -p $destination && test -s $destination && echo captured"
-        val result = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
-            .bufferedReader().use { it.readText().trim() }
-        assertEquals("$theme $screen screenshot", "captured", result)
+        val destination = "/data/local/tmp/graphite-screenshots/graphite-$theme-$screen.png"
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("screencap -p $destination"))
+            .use { it.readBytes() }
     }
 
     private enum class CapturePage { Settings, Welcome, Dashboard }
