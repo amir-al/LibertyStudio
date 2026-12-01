@@ -197,13 +197,18 @@ jobs:
             adb shell wm size 1080x2340
             adb shell wm density 440
             ./gradlew connectedX86_64DebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest,com.oppzippy.openscq30.GraphiteVisualCaptureTest
+              -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
+            mkdir -p graphite-component-reports
+            cp -R app/build/reports/androidTests app/build/outputs/androidTest-results graphite-component-reports/
+            ./gradlew connectedX86_64DebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.GraphiteVisualCaptureTest
             mkdir -p graphite-screenshots
             for theme in dark light; do
               for screen in settings welcome home sound controls device; do
                 name="graphite-${theme}-${screen}"
-                adb exec-out run-as io.github.amir_al.libertystudio.debug cat "files/${name}.png" > "graphite-screenshots/${name}-api-${{ matrix.api }}.png"
-                test -s "graphite-screenshots/${name}-api-${{ matrix.api }}.png"
+                output="graphite-screenshots/${name}-api-${{ matrix.api }}.png"
+                adb pull "/data/local/tmp/graphite-screenshots/${name}.png" "$output"
+                file -b "$output" | grep -q '^PNG image data, 1080 x 2340,'
               done
             done
         with:
@@ -222,5 +227,6 @@ jobs:
           path: |
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
+            android/graphite-component-reports/
             android/graphite-screenshots/
           if-no-files-found: warn

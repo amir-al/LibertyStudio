@@ -1,21 +1,21 @@
 package com.oppzippy.openscq30
 
-import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTextExactly
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.oppzippy.openscq30.actions.addAndConnectToDemoDevice
 import com.oppzippy.openscq30.lib.bindings.translateDeviceModel
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @HiltAndroidTest
@@ -29,7 +29,7 @@ class GraphiteVisualCaptureTest : OpenSCQ30RootTestBase() {
     private fun captureJourney(theme: String, themeLabel: Int, dark: Boolean) {
         composeRule.onNodeWithContentDescription(getString(R.string.settings)).performClick()
         composeRule.onNodeWithTag("${getString(R.string.theme)} select").performClick()
-        composeRule.onNodeWithText(getString(themeLabel)).performClick()
+        composeRule.onNode(hasTextExactly(getString(themeLabel)) and hasAnyAncestor(isDialog())).performClick()
         saveScreenshot(theme, "settings", dark)
 
         composeRule.onNodeWithContentDescription(getString(R.string.back)).performClick()
@@ -54,17 +54,21 @@ class GraphiteVisualCaptureTest : OpenSCQ30RootTestBase() {
 
     private fun saveScreenshot(theme: String, screen: String, dark: Boolean) {
         composeRule.waitForIdle()
-        val bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
-        val destination = File(composeRule.activity.filesDir, "graphite-$theme-$screen.png")
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val bitmap = checkNotNull(automation.takeScreenshot())
         try {
             val background = bitmap.getPixel(8, bitmap.height / 2)
             assertEquals("$screen theme", dark, Color.luminance(background) < 0.5f)
-            destination.outputStream().use { output ->
-                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-            }
         } finally {
             bitmap.recycle()
         }
-        assertTrue(destination.isFile && destination.length() > 0)
+
+        // The connected test task uninstalls the app before the workflow collects artifacts.
+        val directory = "/data/local/tmp/graphite-screenshots"
+        val destination = "$directory/graphite-$theme-$screen.png"
+        val command = "mkdir -p $directory && screencap -p $destination && test -s $destination && echo captured"
+        val result = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
+            .bufferedReader().use { it.readText().trim() }
+        assertEquals("$theme $screen screenshot", "captured", result)
     }
 }
