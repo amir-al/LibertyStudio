@@ -124,7 +124,7 @@ class StudioComponentsTest {
     fun listeningTilesKeepOriginalValuesAtCompactAndStandardWidths() {
         val width = mutableIntStateOf(340)
         val selected = mutableStateOf("NoiseCanceling")
-        val options = Select(
+        val options = com.oppzippy.openscq30.lib.wrapper.Select(
             listOf("NoiseCanceling", "Transparency", "Normal"),
             listOf("Noise Canceling", "Transparency", "Normal"),
         )
