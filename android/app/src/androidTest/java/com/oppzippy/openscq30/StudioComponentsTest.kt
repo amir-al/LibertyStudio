@@ -141,7 +141,7 @@ class StudioComponentsTest {
         }
         composeRule.onNodeWithText("ANC").assertIsSelected().performClick()
         composeRule.runOnIdle { assertTrue(writes.isEmpty()) }
-        composeRule.onNodeWithText("Transparency").assertIsDisplayed().performClick().assertIsSelected()
+        composeRule.onNodeWithText("Ambient").assertIsDisplayed().performClick().assertIsSelected()
         composeRule.runOnIdle { width.intValue = 190 }
         composeRule.onNodeWithText("Normal").assertIsDisplayed().performClick().assertIsSelected()
         composeRule.runOnIdle { assertEquals(listOf("Transparency", "Normal"), writes) }

@@ -3,7 +3,6 @@ package com.oppzippy.openscq30.ui.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -58,13 +57,7 @@ internal fun Settings(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Preferences", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "Connection and appearance.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text("Preferences", style = MaterialTheme.typography.headlineSmall)
         StudioPanel(spacing = 6.dp) {
             StudioSwitchRow(
                 title = stringResource(R.string.auto_connect),
@@ -105,15 +98,15 @@ internal fun Settings(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StudioButton(
                 text = stringResource(R.string.copy_logs_to_clipboard),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 onClick = onCopyLogs,
             )
             StudioButton(
                 text = stringResource(R.string.copy_logs_to_clipboard_unfiltered),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 onClick = onCopyLogsUnfiltered,
             )
         }

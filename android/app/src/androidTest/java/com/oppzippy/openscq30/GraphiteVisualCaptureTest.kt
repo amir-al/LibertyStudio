@@ -1,17 +1,22 @@
 package com.oppzippy.openscq30
 
 import android.os.ParcelFileDescriptor
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.oppzippy.openscq30.lib.wrapper.Equalizer
 import com.oppzippy.openscq30.lib.wrapper.Select
@@ -45,6 +50,14 @@ class GraphiteVisualCaptureTest {
             Screen.SettingsCategory(it).screenInfo()
         }
         composeRule.setContent {
+            val activity = LocalActivity.current
+            SideEffect {
+                activity?.window?.let { window ->
+                    val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = !dark
+                    controller.isAppearanceLightNavigationBars = !dark
+                }
+            }
             GraphiteStudioTheme(darkTheme = dark) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -106,7 +119,8 @@ class GraphiteVisualCaptureTest {
     }
 
     private fun saveScreenshot(theme: String, screen: String) {
-        composeRule.waitForIdle()
+        // Wait for the Compose root's rendered frame before reading the emulator display.
+        composeRule.onRoot().captureToImage()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.waitForIdle(250L, 5_000L)
 

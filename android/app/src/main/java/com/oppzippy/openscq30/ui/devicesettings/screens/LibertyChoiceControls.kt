@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
@@ -179,7 +181,7 @@ internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (Stri
         setting.setting.options.zip(setting.setting.localizedOptions).map { (value, label) ->
             when (value) {
                 "NoiseCanceling" -> ListeningOption(value, "ANC", R.drawable.equalizer_24px)
-                "Transparency" -> ListeningOption(value, "Transparency", R.drawable.visibility_24px)
+                "Transparency" -> ListeningOption(value, "Ambient", R.drawable.visibility_24px)
                 "Normal" -> ListeningOption(value, "Normal", R.drawable.earbuds_2_24px)
                 else -> ListeningOption(value, label)
             }
@@ -209,11 +211,18 @@ private fun ListeningModeTiles(
 ) {
     if (options.isEmpty()) return
     val colors = MaterialTheme.colorScheme
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textStyle = MaterialTheme.typography.labelLarge
+    val textMeasurer = rememberTextMeasurer()
+    val longest = options.maxOf { option ->
+        textMeasurer.measure(AnnotatedString(option.label), style = textStyle, softWrap = false).size.width
+    }
+    val minimumWidth = maxOf(76.dp, with(density) { longest.toDp() } + 12.dp)
     val gap = 6.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columnCount = minOf(columns, options.size)
-        val rowSize = if (maxWidth < 76.dp * columnCount || fontScale > 1.3f) 1 else columnCount
+        val requiredWidth = minimumWidth * columnCount + gap * (columnCount - 1)
+        val rowSize = if (maxWidth < requiredWidth || density.fontScale > 1.3f) 1 else columnCount
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
             options.chunked(rowSize).forEach { row ->
                 Row(
@@ -239,7 +248,7 @@ private fun ListeningModeTiles(
                             }
                             Text(
                                 option.label,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = textStyle,
                                 color = ink,
                                 textAlign = TextAlign.Center,
                             )

@@ -178,7 +178,7 @@ fun LibertyDashboard(
                     }
 
                     StudioPage.Sound -> {
-                        item { PageHeading("Sound", "Shape the way Liberty 4 NC sounds.") }
+                        item { PageHeading("Sound") }
                         item {
                             StudioCard {
                                 SectionHeader("Sound profile")
