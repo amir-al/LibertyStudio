@@ -192,14 +192,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run Studio UI smoke tests on Android emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        with:
-          api-level: ${{ matrix.api }}
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          working-directory: android
-          script: |
+        env:
+          GRAPHITE_UI_TEST_SCRIPT: |
             adb shell wm size 1080x2340
             adb shell wm density 440
             ./gradlew connectedX86_64DebugAndroidTest \
@@ -212,6 +206,14 @@ jobs:
                 test -s "graphite-screenshots/${name}-api-${{ matrix.api }}.png"
               done
             done
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          working-directory: android
+          script: bash -euo pipefail -c "$GRAPHITE_UI_TEST_SCRIPT"
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
