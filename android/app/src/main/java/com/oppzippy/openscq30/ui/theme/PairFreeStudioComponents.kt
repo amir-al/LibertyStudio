@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,9 +163,9 @@ internal fun <T> StudioSegmented(
         val labels = options.map { label(it) }
         val measurer = rememberTextMeasurer()
         val style = MaterialTheme.typography.bodyMedium
-        val longest = labels.maxOfOrNull { text ->
-            measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width
-        } ?: 0
+        val longest = remember(labels, measurer, style) {
+            labels.maxOf { text -> measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width }
+        }
         val perOption = with(density) { maxWidth.toPx() } / options.size
         val horizontalPadding = with(density) { 26.dp.toPx() }
         val stacked = density.fontScale > 1.35f || perOption < longest + horizontalPadding
@@ -325,21 +327,28 @@ internal fun StudioValueRow(
     enabled: Boolean = true,
 ) {
     val c = MaterialTheme.colorScheme
+    val valueColor = if (enabled) c.onSurfaceVariant else c.onSurfaceVariant.copy(alpha = 0.5f)
+    val stack = title != null && LocalDensity.current.fontScale > 1.3f
     Row(
         modifier.fillMaxWidth().heightIn(min = 58.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (title != null) {
-            StudioInk(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        when {
+            title == null -> StudioInk(value, Modifier.weight(1f), color = valueColor)
+
+            stack -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                StudioInk(title, style = MaterialTheme.typography.bodyLarge)
+                StudioInk(value, color = valueColor)
+            }
+
+            else -> {
+                StudioInk(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                StudioInk(value, Modifier.widthIn(max = 116.dp), color = valueColor, textAlign = TextAlign.End)
+            }
         }
-        StudioInk(
-            value,
-            Modifier.weight(if (title == null) 1f else 0.9f),
-            color = if (enabled) c.onSurfaceVariant else c.onSurfaceVariant.copy(alpha = 0.5f),
-            textAlign = if (title == null) TextAlign.Start else TextAlign.End,
-        )
         StudioInk("›", style = MaterialTheme.typography.titleLarge, color = c.onSurfaceVariant)
     }
 }

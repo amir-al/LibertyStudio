@@ -1,19 +1,23 @@
 package com.oppzippy.openscq30.ui.devicesettings.composables
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,72 +37,96 @@ fun ReadOnlyEqualizer(
     drawHorizontalGuide: Boolean = true,
     strokeWidthDp: Dp = 2.dp,
     selectedBand: Int? = null,
+    describeCurve: Boolean = true,
 ) {
     if (values.size < 2 || maxValue <= minValue) return
-    val contentDescription = bands.take(values.size).map { bandHz ->
-        if (bandHz < 1000.toUShort()) {
-            stringResource(R.string.hz, bandHz.toInt())
-        } else {
-            stringResource(
-                R.string.khz,
-                BigDecimal(bandHz.toInt()).scaleByPowerOfTen(-3).stripTrailingZeros().toPlainString(),
-            )
+    val accessibility = if (describeCurve) {
+        val resources = LocalContext.current.resources
+        val locales = LocalConfiguration.current.locales
+        val labels = remember(bands, resources, locales) {
+            bands.map { frequency ->
+                val hz = frequency.toInt()
+                if (hz < 1000) {
+                    resources.getString(R.string.hz, hz)
+                } else {
+                    val khz = BigDecimal(hz).scaleByPowerOfTen(-3).stripTrailingZeros().toPlainString()
+                    resources.getString(R.string.khz, khz)
+                }
+            }
         }
-    }.withIndex().joinToString(separator = ", ") { (index, bandHz) ->
-        "$bandHz: ${BigDecimal(values[index].toInt()).scaleByPowerOfTen(-fractionDigits)}"
+        val description = remember(labels, values, fractionDigits) {
+            buildString {
+                for (index in 0 until minOf(labels.size, values.size)) {
+                    if (index > 0) append(", ")
+                    append(labels[index]).append(": ")
+                    append(BigDecimal(values[index].toInt()).scaleByPowerOfTen(-fractionDigits))
+                }
+            }
+        }
+        Modifier.semantics { contentDescription = description }
+    } else {
+        Modifier
     }
 
-    Canvas(modifier, contentDescription) {
-        val strokeWidth = strokeWidthDp.toPx()
-        val inset = if (selectedBand != null) strokeWidth * 3f else strokeWidth
-        val left = inset
-        val right = (size.width - inset).coerceAtLeast(left)
-        val top = inset
-        val bottom = (size.height - inset).coerceAtLeast(top)
-        val range = (maxValue - minValue).toFloat()
-        fun x(index: Int) = left + (right - left) * index / (values.size - 1)
-        fun y(value: Short) = bottom - (bottom - top) * (value.coerceIn(minValue, maxValue) - minValue) / range
+    Spacer(
+        modifier.then(accessibility).drawWithCache {
+            val strokeWidth = strokeWidthDp.toPx()
+            val inset = if (selectedBand != null) strokeWidth * 3f else strokeWidth
+            val left = inset
+            val right = (size.width - inset).coerceAtLeast(left)
+            val top = inset
+            val bottom = (size.height - inset).coerceAtLeast(top)
+            val range = (maxValue - minValue).toFloat()
+            fun x(index: Int) = left + (right - left) * index / (values.size - 1)
+            fun y(value: Short) = bottom - (bottom - top) * (value.coerceIn(minValue, maxValue) - minValue) / range
 
-        if (drawHorizontalGuide) {
-            for (index in 0..4) {
-                val guideY = top + (bottom - top) * index / 4
-                drawLine(color.copy(alpha = 0.18f), Offset(left, guideY), Offset(right, guideY), 1.dp.toPx())
+            val points = values.mapIndexed { index, value -> Offset(x(index), y(value)) }
+            val curve = Path().apply {
+                moveTo(points.first().x, points.first().y)
+                for (index in 1 until points.size) lineTo(points[index].x, points[index].y)
             }
-            if (minValue <= 0 && maxValue >= 0) {
-                drawLine(color.copy(alpha = 0.4f), Offset(left, y(0)), Offset(right, y(0)), 1.dp.toPx())
+            val hasZero = minValue <= 0 && maxValue >= 0
+            val area = if (selectedBand != null && hasZero) {
+                Path().apply {
+                    moveTo(x(0), y(0))
+                    points.forEach { lineTo(it.x, it.y) }
+                    lineTo(x(values.lastIndex), y(0))
+                    close()
+                }
+            } else {
+                null
             }
-        }
-        if (selectedBand != null && minValue <= 0 && maxValue >= 0) {
-            val area = Path().apply {
-                moveTo(x(0), y(0))
-                values.forEachIndexed { index, value -> lineTo(x(index), y(value)) }
-                lineTo(x(values.lastIndex), y(0))
-                close()
+            val lineStyle = Stroke(strokeWidth, cap = StrokeCap.Round)
+            val markerStyle = Stroke(strokeWidth)
+            onDrawBehind {
+                if (drawHorizontalGuide) {
+                    for (index in 0..4) {
+                        val guideY = top + (bottom - top) * index / 4
+                        drawLine(color.copy(alpha = 0.18f), Offset(left, guideY), Offset(right, guideY), 1.dp.toPx())
+                    }
+                    if (hasZero) {
+                        drawLine(
+                            color.copy(alpha = 0.4f),
+                            Offset(left, y(0)),
+                            Offset(right, y(0)),
+                            1.dp.toPx(),
+                        )
+                    }
+                }
+                if (area != null) drawPath(area, color.copy(alpha = 0.12f))
+                drawPath(curve, color, style = lineStyle)
+                if (describeCurve) points.forEach { drawCircle(color, strokeWidth * 1.1f, it) }
+                selectedBand?.let { points.getOrNull(it) }?.let { center ->
+                    drawCircle(
+                        color,
+                        strokeWidth * 2.5f,
+                        center,
+                        style = markerStyle,
+                    )
+                }
             }
-            drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.18f), color.copy(alpha = 0.04f))))
-        }
-        for (index in 1 until values.size) {
-            drawLine(
-                color,
-                Offset(x(index - 1), y(values[index - 1])),
-                Offset(x(index), y(values[index])),
-                strokeWidth,
-                StrokeCap.Round,
-            )
-        }
-        for (index in values.indices) {
-            val center = Offset(x(index), y(values[index]))
-            drawCircle(color, strokeWidth * 1.1f, center)
-            if (index == selectedBand) {
-                drawCircle(
-                    color,
-                    strokeWidth * 2.5f,
-                    center,
-                    style = Stroke(strokeWidth),
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
 @Preview(showBackground = true)

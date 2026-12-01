@@ -14,6 +14,15 @@ sealed class Screen {
     data object ScreenSelection
 
     @Serializable
+    data object AdvancedSettings : Screen() {
+        val screenInfo = ScreenInfo(
+            this,
+            StringResourceOrString.RawString("All device settings"),
+            R.drawable.settings_24px,
+        )
+    }
+
+    @Serializable
     data class SettingsCategory(val categoryId: String) : Screen() {
         fun screenInfo(): ScreenInfo = ScreenInfo(
             this,

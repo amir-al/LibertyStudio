@@ -16,7 +16,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -35,8 +37,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.oppzippy.openscq30.lib.bindings.translateCategoryId
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
 import com.oppzippy.openscq30.lib.wrapper.Equalizer
+import com.oppzippy.openscq30.lib.wrapper.Range
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
@@ -207,6 +214,39 @@ class StudioComponentsTest {
     }
 
     @Test
+    fun volumeLimitCommitsOnlyOnceOnReleaseAndSupportsAccessibility() {
+        val writes = mutableListOf<Pair<String, Value>>()
+        composeRule.setContent {
+            MaterialTheme {
+                SettingCategoryScreen(
+                    deviceModel = "SoundcoreA3947",
+                    categoryId = "limitHighVolume",
+                    settings = listOf("limitHighVolumeDbLimit" to Setting.I32RangeSetting(Range(75, 100, 5), 80)),
+                    setSettings = { writes.addAll(it) },
+                )
+            }
+        }
+        val slider = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        slider.performTouchInput {
+            down(Offset(width * 0.2f, centerY))
+            moveTo(Offset(width * 0.6f, centerY))
+        }
+        composeRule.runOnIdle { assertTrue(writes.isEmpty()) }
+        slider.performTouchInput {
+            moveTo(Offset(width * 0.96f, centerY))
+            up()
+        }
+        composeRule.runOnIdle { assertEquals(listOf("limitHighVolumeDbLimit" to 100.toValue()), writes) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(85f) }
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf("limitHighVolumeDbLimit" to 100.toValue(), "limitHighVolumeDbLimit" to 85.toValue()),
+                writes,
+            )
+        }
+    }
+
+    @Test
     fun detailCategoryKeepsInformationAndOriginalSettingCallback() {
         var writes = emptyList<Pair<String, Value>>()
         val serial = "ABCDEFGHIJKLMNOP"
@@ -291,7 +331,7 @@ class StudioComponentsTest {
             MaterialTheme {
                 LibertyDashboard(
                     screens = listOf(Screen.SettingsCategory("buttonConfiguration").screenInfo()),
-                    settings = listOf(
+                    settings = mapOf(
                         "normalModeInCycle" to Setting.ToggleSetting(false),
                         "resetButtonsToDefault" to Setting.Action(),
                     ),
@@ -313,8 +353,8 @@ class StudioComponentsTest {
     }
 
     @Test
-    fun equalizerDraftSurvivesTabSwitchWithoutHardwareWrite() {
-        var writes = emptyList<Pair<String, Value>>()
+    fun equalizerDraftAndScrollSurviveTabSwitchAndDetailNavigation() {
+        val writes = mutableListOf<Pair<String, Value>>()
         val values = List<Short>(8) { 0 }
         val metadata = Equalizer(
             bandHz = listOf(100u, 200u, 400u, 800u, 1600u, 3200u, 6400u, 12800u),
@@ -322,25 +362,44 @@ class StudioComponentsTest {
             min = -60,
             max = 60,
         )
+        val imports = Screen.SettingsCategory("equalizerImportExport")
+        val importLabel = translateCategoryId(imports.categoryId)
+        val settings = mapOf("volumeAdjustments" to Setting.EqualizerSetting(metadata, false, values))
         composeRule.setContent {
             MaterialTheme {
-                LibertyDashboard(
-                    screens = emptyList(),
-                    settings = listOf("volumeAdjustments" to Setting.EqualizerSetting(metadata, false, values)),
-                    setSettings = { writes = it },
-                    onNavigation = {},
-                )
+                val navigation = rememberNavController()
+                NavHost(navigation, startDestination = Screen.ScreenSelection) {
+                    composable<Screen.ScreenSelection> {
+                        LibertyDashboard(
+                            screens = listOf(imports.screenInfo()),
+                            settings = settings,
+                            setSettings = { writes.addAll(it) },
+                            onNavigation = { navigation.navigate(it) },
+                        )
+                    }
+                    composable<Screen.SettingsCategory> {
+                        StudioButton("Return to Sound", { navigation.popBackStack() })
+                    }
+                }
             }
         }
         composeRule.onNodeWithTag("studioTab:Sound").performClick()
         composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText("Custom curve"))
         composeRule.onNodeWithTag("studioEqGain").performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
-        composeRule.runOnIdle { assertEquals(emptyList<Pair<String, Value>>(), writes) }
+        composeRule.runOnIdle { assertTrue(writes.isEmpty()) }
         composeRule.onNodeWithTag("studioTab:Controls").performClick()
         composeRule.onNodeWithTag("studioTab:Sound").performClick()
-        composeRule.onNodeWithText("Unsaved").assertExists()
-        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText("Apply EQ"))
-        composeRule.onNodeWithText("Apply EQ").performClick()
+        composeRule.onNodeWithText("Apply EQ").assertIsDisplayed()
+        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText(importLabel))
+        val importLink = composeRule.onNodeWithText(importLabel)
+        val scrollPosition = importLink.fetchSemanticsNode().boundsInRoot.top
+        importLink.performClick()
+        composeRule.onNodeWithText("Return to Sound").performClick()
+        composeRule.onNodeWithTag("studioTab:Sound").assertIsSelected()
+        importLink.assertIsDisplayed()
+        assertEquals(scrollPosition, importLink.fetchSemanticsNode().boundsInRoot.top, 1f)
+        composeRule.runOnIdle { assertTrue(writes.isEmpty()) }
+        composeRule.onNodeWithText("Apply EQ").assertIsDisplayed().performClick()
         composeRule.runOnIdle {
             assertEquals(listOf("volumeAdjustments" to (listOf<Short>(20) + values.drop(1)).toValue()), writes)
         }
@@ -390,9 +449,9 @@ class StudioComponentsTest {
                 )
             }
         }
-        composeRule.onNodeWithTag("studioQuickPresetOpen").performClick()
+        composeRule.onNodeWithTag("studioQuickPresetOpen").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("studioQuickPresetCreate").assertIsNotEnabled()
-        composeRule.onNode(hasSetTextAction()).performTextInput("Travel")
+        composeRule.onNode(hasSetTextAction()).assertIsFocused().performTextInput("Travel")
         composeRule.onNodeWithTag("studioQuickPresetCreate").performClick()
         composeRule.runOnIdle { assertEquals("Travel", created) }
     }

@@ -33,6 +33,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -116,7 +117,13 @@ private fun FallbackSettingCategoryScreen(
 /** Shared original settings dispatch, usable inside a Studio panel without nested scrolling. */
 @Composable
 internal fun StudioSettingRow(settingId: String, setting: Setting, setSetting: (String, Value) -> Unit) {
-    val name = translateSettingId(settingId)
+    val name = remember(settingId) {
+        when (settingId) {
+            "limitHighVolumeDbLimit" -> "Volume limit"
+            "limitHighVolumeRefreshRate" -> "Update interval"
+            else -> translateSettingId(settingId)
+        }
+    }
     when (setting) {
         is Setting.ToggleSetting -> Toggle(
             name = name,
@@ -134,6 +141,7 @@ internal fun StudioSettingRow(settingId: String, setting: Setting, setSetting: (
             name = name,
             range = setting.setting,
             value = setting.value,
+            isVolumeLimit = settingId == "limitHighVolumeDbLimit",
             onChange = { setSetting(settingId, it.toValue()) },
         )
 
@@ -244,7 +252,7 @@ private fun InformationSetting(name: String, text: String) {
 }
 
 @Composable
-private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int) -> Unit) {
+private fun I32Range(name: String, range: Range<Int>, value: Int, isVolumeLimit: Boolean, onChange: (Int) -> Unit) {
     if (range.end <= range.start || range.step <= 0) return
     if (range.start == 1 && range.end == 5 && range.step == 1) {
         Text(name)
@@ -254,11 +262,12 @@ private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int
         StudioSegmented((1..5).toList(), value, { it.toString() }, onChange)
         return
     }
-    val (displayedValue, setDisplayedValue) = throttledState(
-        value = value,
-        duration = 250,
-        onValueChange = { onChange(it) },
-    )
+    val edit = if (isVolumeLimit) remember(range, value) { mutableIntStateOf(value) } else null
+    val (displayedValue, setDisplayedValue) = if (edit != null) {
+        edit.intValue to { next: Int -> edit.intValue = next }
+    } else {
+        throttledState(value = value, duration = 250, onValueChange = onChange)
+    }
     Column {
         Row(
             modifier = Modifier
@@ -267,7 +276,7 @@ private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(text = name)
-            Text(displayedValue.toString())
+            Text(if (isVolumeLimit) "$displayedValue dB" else displayedValue.toString())
         }
 
         StudioSlider(
@@ -276,6 +285,11 @@ private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int
             steps = ((range.end - range.start) / range.step - 1).coerceAtLeast(0),
             valueRange = range.start.toFloat()..range.end.toFloat(),
             onValueChange = { setDisplayedValue(it.roundToInt()) },
+            onValueChangeFinished = if (edit != null) {
+                { if (edit.intValue != value) onChange(edit.intValue) }
+            } else {
+                null
+            },
         )
     }
 }

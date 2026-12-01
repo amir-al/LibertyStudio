@@ -13,6 +13,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.features.soundcoredevice.service.DeviceService
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
+import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.utils.OptionalSelect
 import com.oppzippy.openscq30.ui.utils.PermissionCheck
@@ -32,6 +34,7 @@ fun StatusNotificationScreen(
     quickPresets: List<String>,
     quickPresetSlots: List<String?>,
     onQuickPresetSlotChange: (Int, String?) -> Unit,
+    onManageQuickPresets: () -> Unit,
 ) {
     val context = LocalContext.current
     val inner = @Composable {
@@ -42,6 +45,7 @@ fun StatusNotificationScreen(
             quickPresets = quickPresets,
             quickPresetSlots = quickPresetSlots,
             onQuickPresetSlotChange = onQuickPresetSlotChange,
+            onManageQuickPresets = onManageQuickPresets,
         )
     }
 
@@ -76,7 +80,9 @@ private fun StatusNotificationInner(
     quickPresets: List<String>,
     quickPresetSlots: List<String?>,
     onQuickPresetSlotChange: (Int, String?) -> Unit,
+    onManageQuickPresets: () -> Unit,
 ) {
+    val settingLabels = remember(settingIds) { settingIds.map(::translateSettingId) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -92,7 +98,7 @@ private fun StatusNotificationInner(
                 if (index > 0) HorizontalDivider()
                 OptionalSelect(
                     name = stringResource(R.string.featured_setting_x, index + 1),
-                    options = settingIds.map { translateSettingId(it) },
+                    options = settingLabels,
                     onSelect = { onFeaturedSettingSlotChange(index, it?.let { settingIds[it] }) },
                     selectedIndex = settingId?.let { settingIds.indexOf(it) },
                 )
@@ -100,19 +106,24 @@ private fun StatusNotificationInner(
         }
         StudioPanel(spacing = 4.dp) {
             Text("Quick preset shortcuts", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Optional one-tap preset actions for the status notification.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            quickPresetSlots.forEachIndexed { index, slot ->
-                if (index > 0) HorizontalDivider()
-                OptionalSelect(
-                    name = stringResource(R.string.quick_preset_slot_x, index + 1),
-                    options = quickPresets,
-                    onSelect = { onQuickPresetSlotChange(index, it?.let { quickPresets[it] }) },
-                    selectedIndex = slot?.let { quickPresets.indexOf(it) },
+            if (quickPresets.isEmpty()) {
+                Text(
+                    "Create a quick preset to add it to the notification.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                StudioButton(stringResource(R.string.quick_presets), onManageQuickPresets, Modifier.fillMaxWidth())
+            }
+            if (quickPresets.isNotEmpty() || quickPresetSlots.any { it != null }) {
+                quickPresetSlots.forEachIndexed { index, slot ->
+                    if (index > 0) HorizontalDivider()
+                    OptionalSelect(
+                        name = stringResource(R.string.quick_preset_slot_x, index + 1),
+                        options = quickPresets,
+                        onSelect = { onQuickPresetSlotChange(index, it?.let { quickPresets[it] }) },
+                        selectedIndex = slot?.let { quickPresets.indexOf(it) },
+                    )
+                }
             }
         }
     }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
@@ -60,7 +61,7 @@ internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: 
     val choices = remember(preset.select) { preset.select.options.zip(preset.select.localizedOptions) }
     if (choices.isEmpty()) return
     var open by remember { mutableStateOf(false) }
-    val selectedIndex = choices.indexOfFirst { it.first == preset.value }
+    val selectedIndex = remember(choices, preset.value) { choices.indexOfFirst { it.first == preset.value } }
     StudioValueRow(
         title = "EQ preset",
         value = choices.getOrNull(selectedIndex)?.second ?: "Custom",
@@ -72,10 +73,11 @@ internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: 
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(116.dp),
                 modifier = Modifier.heightIn(max = 360.dp).selectableGroup(),
+                state = rememberLazyGridState(initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(choices.size) { index ->
+                items(choices.size, key = { choices[it].first }) { index ->
                     val (value, label) = choices[index]
                     val selected = index == selectedIndex
                     val color = MaterialTheme.colorScheme
@@ -103,7 +105,9 @@ internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: 
                                 minValue = preset.equalizer.min,
                                 maxValue = preset.equalizer.max,
                                 fractionDigits = preset.equalizer.fractionDigits,
+                                drawHorizontalGuide = false,
                                 strokeWidthDp = 1.dp,
+                                describeCurve = false,
                             )
                         }
                     }
@@ -214,8 +218,10 @@ private fun ListeningModeTiles(
     val density = LocalDensity.current
     val textStyle = MaterialTheme.typography.labelLarge
     val textMeasurer = rememberTextMeasurer()
-    val longest = options.maxOf { option ->
-        textMeasurer.measure(AnnotatedString(option.label), style = textStyle, softWrap = false).size.width
+    val longest = remember(options, textMeasurer, textStyle) {
+        options.maxOf { option ->
+            textMeasurer.measure(AnnotatedString(option.label), style = textStyle, softWrap = false).size.width
+        }
     }
     val minimumWidth = maxOf(76.dp, with(density) { longest.toDp() } + 12.dp)
     val gap = 6.dp

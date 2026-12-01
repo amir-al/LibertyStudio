@@ -190,12 +190,6 @@ fun DeviceListingScreen(
                         onClick = onOtherModelsClick,
                         modifier = Modifier.fillMaxWidth().testTag("studioOtherModels"),
                     ) { Text("Other supported models") }
-                    Text(
-                        "Local control · no account · no added Internet permission",
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
@@ -204,32 +198,45 @@ fun DeviceListingScreen(
 
 @Composable
 private fun SavedDeviceRow(device: PairedDevice, onOpen: () -> Unit, onRemove: () -> Unit) {
-    val name = translateDeviceModel(device.model)
+    val modelName = remember(device.model) { translateDeviceModel(device.model) }
+    val name = if (device.model == LIBERTY_MODEL) "Liberty 4 NC" else modelName
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .testTag("studioOpen:$name")
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 18.dp, vertical = 17.dp),
+            .padding(end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            Modifier.size(52.dp).clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
+        Row(
+            Modifier.weight(1f)
+                .testTag("studioOpen:$modelName")
+                .clickable(onClickLabel = "Connect", onClick = onOpen)
+                .padding(start = 16.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(painterResource(R.drawable.earbuds_2_24px), null, Modifier.size(26.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium)
+            Box(
+                Modifier.size(42.dp).clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.earbuds_2_24px), null, Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                if (device.isDemo) {
+                    Text(
+                        "Demo device",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Text(
-                if (device.isDemo) "Demo device" else "Saved locally",
-                style = MaterialTheme.typography.bodySmall,
+                "Connect",
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconButton(onClick = onRemove) {
             Icon(painterResource(R.drawable.remove_24px), stringResource(R.string.unpair))
         }

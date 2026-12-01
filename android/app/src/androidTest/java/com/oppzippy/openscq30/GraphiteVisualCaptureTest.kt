@@ -132,13 +132,13 @@ class GraphiteVisualCaptureTest {
 
     private enum class CapturePage { Settings, Welcome, Dashboard }
 
-    private fun demoSettings(): List<Pair<String, Setting>> {
+    private fun demoSettings(): Map<String, Setting> {
         val equalizer = Equalizer(listOf<UShort>(100u, 200u, 400u, 800u, 1600u, 3200u, 6400u, 12800u), 1, -120, 134)
         val gestures = Select(
             listOf("play", "next", "volume", "noise"),
             listOf("Play / Pause", "Next track", "Volume up", "Noise control"),
         )
-        return listOf(
+        return mapOf(
             "batteryLevelLeft" to Setting.InformationSetting("4/5", "4/5"),
             "batteryLevelRight" to Setting.InformationSetting("4/5", "4/5"),
             "caseBatteryLevel" to Setting.InformationSetting("3/5", "3/5"),
