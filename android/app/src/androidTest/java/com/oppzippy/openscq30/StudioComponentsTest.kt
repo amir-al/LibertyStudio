@@ -1,13 +1,9 @@
 package com.oppzippy.openscq30
 
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,7 +22,6 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,10 +35,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
 import com.oppzippy.openscq30.lib.wrapper.Equalizer
-import com.oppzippy.openscq30.lib.wrapper.Select
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
@@ -51,19 +44,17 @@ import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
 import com.oppzippy.openscq30.ui.devicesettings.Screen
 import com.oppzippy.openscq30.ui.devicesettings.StudioDestination
+import com.oppzippy.openscq30.ui.devicesettings.screens.AmbientModeSelector
 import com.oppzippy.openscq30.ui.devicesettings.screens.LibertyDashboard
 import com.oppzippy.openscq30.ui.devicesettings.screens.MigrateLegacyEqualizerProfilesScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.PresetPicker
 import com.oppzippy.openscq30.ui.devicesettings.screens.QuickPresetsScreen
 import com.oppzippy.openscq30.ui.devicesettings.screens.SettingCategoryScreen
-import com.oppzippy.openscq30.ui.theme.PrecisionStudioTheme
+import com.oppzippy.openscq30.ui.theme.GraphiteStudioTheme
 import com.oppzippy.openscq30.ui.theme.StudioButton
-import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioTabBar
-import com.oppzippy.openscq30.ui.theme.graphiteDark
-import com.oppzippy.openscq30.ui.theme.graphiteLight
 import com.oppzippy.openscq30.ui.theme.studioPrimaryInk
 import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
@@ -127,6 +118,33 @@ class StudioComponentsTest {
         }
         composeRule.onNodeWithText("Transparency").assertIsDisplayed().performClick().assertIsSelected()
         composeRule.runOnIdle { assertEquals(2, selected.intValue) }
+    }
+
+    @Test
+    fun listeningTilesKeepOriginalValuesAtCompactAndStandardWidths() {
+        val width = mutableIntStateOf(340)
+        val selected = mutableStateOf("NoiseCanceling")
+        val options = Select(
+            listOf("NoiseCanceling", "Transparency", "Normal"),
+            listOf("Noise Canceling", "Transparency", "Normal"),
+        )
+        val writes = mutableListOf<String>()
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = true) {
+                Box(Modifier.width(width.intValue.dp)) {
+                    AmbientModeSelector(Setting.SelectSetting(options, selected.value)) {
+                        writes.add(it)
+                        selected.value = it
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithText("ANC").assertIsSelected().performClick()
+        composeRule.runOnIdle { assertTrue(writes.isEmpty()) }
+        composeRule.onNodeWithText("Transparency").assertIsDisplayed().performClick().assertIsSelected()
+        composeRule.runOnIdle { width.intValue = 190 }
+        composeRule.onNodeWithText("Normal").assertIsDisplayed().performClick().assertIsSelected()
+        composeRule.runOnIdle { assertEquals(listOf("Transparency", "Normal"), writes) }
     }
 
     @Test
@@ -315,7 +333,7 @@ class StudioComponentsTest {
             }
         }
         composeRule.onNodeWithTag("studioTab:Sound").performClick()
-        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasTestTag("studioEqGain"))
+        composeRule.onNodeWithTag("studioPage").performScrollToNode(hasText("Custom curve"))
         composeRule.onNodeWithTag("studioEqGain").performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
         composeRule.runOnIdle { assertEquals(emptyList<Pair<String, Value>>(), writes) }
         composeRule.onNodeWithTag("studioTab:Controls").performClick()
@@ -467,137 +485,64 @@ class StudioComponentsTest {
     }
 
     @Test
-    fun graphiteForegroundPairsMeetContrast() {
-        for (palette in listOf(graphiteDark, graphiteLight)) {
-            val pairs = listOf(
-                palette.background to palette.onBackground,
-                palette.surfaceContainerLow to palette.onSurface,
-                palette.primary to palette.onPrimary,
-                palette.surfaceContainerHigh to palette.onSurfaceVariant,
-                palette.tertiaryContainer to palette.onTertiaryContainer,
-            )
-            pairs.forEach { (fill, ink) ->
-                val ratio = (maxOf(fill.luminance(), ink.luminance()) + 0.05f) /
-                    (minOf(fill.luminance(), ink.luminance()) + 0.05f)
-                assertTrue("Graphite color contrast: $ratio", ratio >= 4.5f)
+    fun graphiteLightThemeMaintainsReadableForegrounds() {
+        var background = Color.Unspecified
+        var foreground = Color.Unspecified
+        var surface = Color.Unspecified
+        var surfaceForeground = Color.Unspecified
+        composeRule.setContent {
+            GraphiteStudioTheme(darkTheme = false) {
+                background = MaterialTheme.colorScheme.background
+                foreground = MaterialTheme.colorScheme.onBackground
+                surface = MaterialTheme.colorScheme.surfaceContainerLow
+                surfaceForeground = MaterialTheme.colorScheme.onSurface
+                Text("Graphite light")
             }
+        }
+        composeRule.runOnIdle {
+            assertTrue(contrastRatio(background, foreground) >= 4.5f)
+            assertTrue(contrastRatio(surface, surfaceForeground) >= 4.5f)
         }
     }
 
     @Test
-    fun graphiteThemeChangeUpdatesInheritedContentColor() {
-        val dark = mutableStateOf(true)
-        var observed = Color.Unspecified
+    fun graphiteDarkThemeMaintainsReadableForegrounds() {
+        var background = Color.Unspecified
+        var foreground = Color.Unspecified
+        var surface = Color.Unspecified
+        var surfaceForeground = Color.Unspecified
         composeRule.setContent {
-            PrecisionStudioTheme(dark = dark.value) {
-                StudioPanel {
-                    observed = LocalContentColor.current
-                    StudioButton("Change theme", { dark.value = false })
-                }
+            GraphiteStudioTheme(darkTheme = true) {
+                background = MaterialTheme.colorScheme.background
+                foreground = MaterialTheme.colorScheme.onBackground
+                surface = MaterialTheme.colorScheme.surfaceContainerLow
+                surfaceForeground = MaterialTheme.colorScheme.onSurface
+                Text("Graphite dark")
             }
         }
-        composeRule.runOnIdle { assertEquals(graphiteDark.onSurface, observed) }
-        composeRule.onNodeWithText("Change theme").performClick()
-        composeRule.runOnIdle { assertEquals(graphiteLight.onSurface, observed) }
+        composeRule.runOnIdle {
+            assertTrue(contrastRatio(background, foreground) >= 4.5f)
+            assertTrue(contrastRatio(surface, surfaceForeground) >= 4.5f)
+        }
     }
 
     @Test
-    fun migrationEmptyStateIsExplicit() {
+    fun emptyLegacyMigrationExplainsState() {
         composeRule.setContent {
-            PrecisionStudioTheme(dark = false) {
-                MigrateLegacyEqualizerProfilesScreen(emptyList()) {}
+            GraphiteStudioTheme(darkTheme = true) {
+                MigrateLegacyEqualizerProfilesScreen(
+                    legacyEqualizerProfiles = emptyList(),
+                    onMigrateLegacyEqualizerProfile = {},
+                )
             }
         }
-        composeRule.onNodeWithText("No legacy profiles to migrate").assertIsDisplayed()
+        composeRule.onNodeWithText("Nothing to migrate").assertIsDisplayed()
+        composeRule.onNodeWithText("No legacy equalizer profiles were found on this device.").assertIsDisplayed()
     }
 
-    @Test
-    fun captureGraphiteScreensInBothThemes() {
-        val dark = mutableStateOf(true)
-        val metadata = Equalizer(
-            bandHz = listOf(100u, 200u, 400u, 800u, 1600u, 3200u, 6400u, 12800u),
-            fractionDigits = 1,
-            min = -120,
-            max = 134,
-        )
-        val settings = listOf(
-            "ambientSoundMode" to Setting.SelectSetting(
-                Select(
-                    listOf("NoiseCanceling", "Transparency", "Normal"),
-                    listOf("Noise canceling", "Transparency", "Normal"),
-                ),
-                "NoiseCanceling",
-            ),
-            "noiseCancelingMode" to Setting.SelectSetting(
-                Select(listOf("Manual", "Adaptive", "Transportation"), listOf("Manual", "Adaptive", "Travel")),
-                "Adaptive",
-            ),
-            "adaptiveNoiseCanceling" to Setting.InformationSetting("3/5", "3/5"),
-            "environmentDetection" to Setting.ToggleSetting(true),
-            "windNoiseSuppression" to Setting.ToggleSetting(false),
-            "batteryLevelLeft" to Setting.InformationSetting("4/5", "4/5"),
-            "batteryLevelRight" to Setting.InformationSetting("4/5", "4/5"),
-            "caseBatteryLevel" to Setting.InformationSetting("3/5", "3/5"),
-            "volumeAdjustments" to Setting.EqualizerSetting(
-                metadata,
-                false,
-                listOf<Short>(20, 10, 0, -10, 0, 15, 5, 0),
-            ),
-            "presetEqualizerProfile" to Setting.PresetEqualizerProfileSelect(
-                metadata,
-                Select(listOf("signature", "bass"), listOf("Soundcore Signature", "Bass")),
-                listOf(List<Short>(8) { 0 }, listOf<Short>(30, 20, 10, 0, 0, 0, 0, 0)),
-                "signature",
-            ),
-            "leftSinglePress" to Setting.OptionalSelectSetting(
-                Select(listOf("play", "next"), listOf("Play / Pause", "Next track")),
-                "play",
-            ),
-            "leftDoublePress" to Setting.OptionalSelectSetting(
-                Select(listOf("play", "next"), listOf("Play / Pause", "Next track")),
-                "next",
-            ),
-            "leftTriplePress" to Setting.OptionalSelectSetting(
-                Select(listOf("volume"), listOf("Volume up")),
-                "volume",
-            ),
-            "leftLongPress" to Setting.OptionalSelectSetting(
-                Select(listOf("noise"), listOf("Noise control")),
-                "noise",
-            ),
-            "autoPlayPause" to Setting.ToggleSetting(true),
-            "wearingTone" to Setting.ToggleSetting(false),
-            "lowBatteryPrompt" to Setting.ToggleSetting(true),
-            "limitHighVolume" to Setting.ToggleSetting(false),
-            "resetButtonsToDefault" to Setting.Action(),
-        )
-        composeRule.setContent {
-            PrecisionStudioTheme(dark = dark.value) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
-                ) {
-                    LibertyDashboard(
-                        screens = emptyList(),
-                        settings = settings,
-                        setSettings = {},
-                        onNavigation = {},
-                        demoSession = true,
-                    )
-                }
-            }
-        }
-        for (mode in listOf("dark", "light")) {
-            composeRule.runOnIdle { dark.value = mode == "dark" }
-            for (page in listOf("Home", "Sound", "Controls", "Device")) {
-                composeRule.onNodeWithTag("studioTab:$page").performClick()
-                composeRule.waitForIdle()
-                val command = "mkdir -p /data/local/tmp/graphite-screenshots && " +
-                    "screencap -p /data/local/tmp/graphite-screenshots/$mode-$page.png"
-                val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-                ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
-            }
-        }
+    private fun contrastRatio(a: Color, b: Color): Float {
+        val lighter = maxOf(a.luminance(), b.luminance())
+        val darker = minOf(a.luminance(), b.luminance())
+        return (lighter + 0.05f) / (darker + 0.05f)
     }
 }

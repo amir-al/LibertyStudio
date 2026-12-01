@@ -59,25 +59,31 @@ private val caseAccent = path(
     "C62.0 43.3 62.4 43.8 62.7 44.4C62.9 45.0 63.1 45.7 63.1 46.3Z",
 )
 
+private val budFinish = Brush.linearGradient(
+    listOf(Color(0xFF55555C), Color(0xFF232329), Color(0xFF111114)),
+    start = Offset(18f, 5f),
+    end = Offset(80f, 90f),
+)
+
+private val caseFinish = Brush.verticalGradient(
+    listOf(Color(0xFF55555D), Color(0xFF25252B), Color(0xFF111114)),
+    startY = 4f,
+    endY = 92f,
+)
+
 @Composable
-internal fun LibertyArtwork(modifier: Modifier = Modifier, showCase: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
+internal fun LibertyArtwork(modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.onSurfaceVariant
     Canvas(modifier) {
         val ratio = minOf(size.width / 300f, size.height / 96f)
         if (ratio <= 0f) return@Canvas
         translate((size.width - 300f * ratio) / 2f, (size.height - 96f * ratio) / 2f) {
             scale(ratio, ratio, pivot = Offset.Zero) {
                 val outline = Stroke(0.7f)
-                val shell = Brush.linearGradient(
-                    listOf(Color(0xFF55555C), Color(0xFF232329), Color(0xFF111114)),
-                    start = Offset(18f, 5f),
-                    end = Offset(80f, 90f),
-                )
                 for (i in 0..1) {
-                    val left = if (showCase) 2f else 44f
-                    translate(if (i == 0) left else 300f - left, 0f) {
+                    translate(if (i == 0) 2f else 298f, 0f) {
                         scale(if (i == 0) 1f else -1f, 1f, pivot = Offset.Zero) {
-                            drawPath(budOutline, shell)
+                            drawPath(budOutline, budFinish)
                             drawPath(budOutline, Color(0xFF777780), style = outline)
                             drawCircle(Color(0xFF101014), 9f, Offset(35f, 40f))
                             drawCircle(Color(0xFF62626A), 9f, Offset(35f, 40f), style = outline)
@@ -85,21 +91,12 @@ internal fun LibertyArtwork(modifier: Modifier = Modifier, showCase: Boolean = t
                         }
                     }
                 }
-                if (showCase) {
-                    translate(90f, 0f) {
-                        drawPath(
-                            caseOutline,
-                            Brush.verticalGradient(
-                                listOf(Color(0xFF55555D), Color(0xFF25252B), Color(0xFF111114)),
-                                startY = 4f,
-                                endY = 92f,
-                            ),
-                        )
-                        drawPath(caseOutline, Color(0xFF777780), style = outline)
-                        drawPath(caseHighlight, Color(0xFF909098), style = Stroke(1f))
-                        drawPath(caseAccent, Color(0xFF44444B))
-                        drawCircle(colors.primary, 1.7f, Offset(60f, 68f))
-                    }
+                translate(90f, 0f) {
+                    drawPath(caseOutline, caseFinish)
+                    drawPath(caseOutline, Color(0xFF777780), style = outline)
+                    drawPath(caseHighlight, Color(0xFF909098), style = Stroke(1f))
+                    drawPath(caseAccent, Color(0xFF44444B))
+                    drawCircle(accent, 1.7f, Offset(60f, 68f))
                 }
             }
         }

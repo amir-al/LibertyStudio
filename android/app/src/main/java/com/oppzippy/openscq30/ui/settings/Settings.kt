@@ -3,6 +3,7 @@ package com.oppzippy.openscq30.ui.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -21,8 +22,8 @@ import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.theme.ThemeType
-import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Select
 
 @Composable
@@ -54,17 +55,21 @@ private fun Settings(
     onCopyLogsUnfiltered: () -> Unit,
 ) {
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        StudioPanel(spacing = 4.dp) {
-            Text("Preferences", style = MaterialTheme.typography.labelLarge)
-            LabeledSwitch(
-                label = stringResource(R.string.auto_connect),
-                isChecked = autoConnect,
-                onCheckedChange = { onAutoConnectChange(it) },
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Preferences", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Connection and appearance.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        StudioPanel(spacing = 6.dp) {
+            StudioSwitchRow(
+                title = stringResource(R.string.auto_connect),
+                on = autoConnect,
+                onChange = onAutoConnectChange,
             )
 
             val themes = listOf(
@@ -79,35 +84,36 @@ private fun Settings(
                 selectedIndex = themes.indexOfFirst { it.first == theme },
             )
 
-            Text(
-                "Graphite uses a consistent app palette. Your system or light/dark choice is respected.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // Preserve the existing preference for other surfaces, including widgets.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                LabeledSwitch(
-                    label = stringResource(R.string.dynamic_color),
-                    isChecked = dynamicColorEnabled,
-                    onCheckedChange = { onDynamicColorChange(it) },
+                StudioSwitchRow(
+                    title = stringResource(R.string.dynamic_color),
+                    on = dynamicColorEnabled,
+                    onChange = onDynamicColorChange,
+                )
+                Text(
+                    "Graphite keeps its monochrome palette. This preference only affects legacy surfaces.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        StudioPanel {
-            Text("Diagnostics", style = MaterialTheme.typography.labelLarge)
+
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Diagnostics", style = MaterialTheme.typography.headlineSmall)
             Text(
                 "Copy logs when reporting a problem. Unfiltered logs may include device details.",
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StudioButton(
                 text = stringResource(R.string.copy_logs_to_clipboard),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 onClick = onCopyLogs,
             )
             StudioButton(
                 text = stringResource(R.string.copy_logs_to_clipboard_unfiltered),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 onClick = onCopyLogsUnfiltered,
             )
         }

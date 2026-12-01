@@ -82,12 +82,20 @@ jobs:
               "$ui"/devicesettings/screens/MigrateLegacyEqualizerProfilesScreen.kt|\
               "$ui"/deviceselection/screens/AppInfoScreen.kt|\
               "$ui"/settings/Settings.kt|\
+              "$ui"/settings/SettingsPage.kt|\
+              android/app/src/main/res/drawable/ic_launcher_foreground.xml|\
+              android/app/src/main/res/drawable/ic_launcher_background.xml|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
               android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\
+              android/app/src/androidTest/java/com/oppzippy/openscq30/GraphiteVisualCaptureTest.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\
               "$ui"/deviceselection/screens/DeviceListingScreen.kt|\
               "$ui"/deviceselection/screens/SelectModelForPairingScreen.kt|\
               "$ui"/deviceselection/screens/SelectDeviceForPairingScreen.kt|\
+              "$ui"/deviceselection/components/DeviceCard.kt|\
+              "$ui"/utils/NavItem.kt|\
+              "$ui"/devicesettings/screens/CategorySelectionScreen.kt|\
+              "$ui"/devicesettings/screens/DisconnectedScreen.kt|\
               "$ui"/theme/Theme.kt|\
               android/app/src/test/java/com/oppzippy/openscq30/ui/devicesettings/screens/LibertyDashboardTest.kt|\
               android/app/src/main/res/values/strings.xml|\
@@ -194,10 +202,16 @@ jobs:
           script: |
             adb shell wm size 1080x2340
             adb shell wm density 440
-            ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
+            ./gradlew connectedX86_64DebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest,com.oppzippy.openscq30.GraphiteVisualCaptureTest
             mkdir -p graphite-screenshots
-            adb pull /data/local/tmp/graphite-screenshots/. graphite-screenshots/
-            test "$(find graphite-screenshots -name '*.png' | wc -l)" -eq 8
+            for theme in dark light; do
+              for screen in settings welcome home sound controls device; do
+                name="graphite-${theme}-${screen}"
+                adb exec-out run-as io.github.amir_al.libertystudio.debug cat "files/${name}.png" > "graphite-screenshots/${name}-api-${{ matrix.api }}.png"
+                test -s "graphite-screenshots/${name}-api-${{ matrix.api }}.png"
+              done
+            done
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

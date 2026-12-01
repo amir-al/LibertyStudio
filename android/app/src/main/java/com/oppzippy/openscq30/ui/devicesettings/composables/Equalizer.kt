@@ -1,6 +1,6 @@
 package com.oppzippy.openscq30.ui.devicesettings.composables
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
@@ -41,7 +42,7 @@ fun Equalizer(
     fractionDigits: Short,
     onValueChange: (index: Int, value: Short) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         bands.zip(values).forEachIndexed { index, (hz, value) ->
             EqualizerRow(
                 hz = hz,
@@ -74,19 +75,25 @@ private fun EqualizerRow(
         onValueChange = { onValueChange(it) },
     )
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (hz < 1000u) {
-            Text(stringResource(R.string.hz, hz.toInt()))
+            Text(
+                stringResource(R.string.hz, hz.toInt()),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         } else {
             Text(
                 stringResource(
                     R.string.khz,
                     BigDecimal(hz.toInt()).divide(BigDecimal(1000)).toString(),
                 ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EqualizerSlider(
@@ -98,7 +105,7 @@ private fun EqualizerRow(
                 onValueChange = setDisplayedValue,
             )
             EqualizerTextInput(
-                modifier = Modifier.width(64.dp),
+                modifier = Modifier.width(72.dp),
                 hz = hz,
                 value = displayedValue,
                 minValue = minValue,
@@ -133,10 +140,11 @@ private fun EqualizerTextInput(
         modifier = modifier
             .testTag("equalizerInput$hz")
             .clip(MaterialTheme.shapes.small)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
         textStyle = MaterialTheme.typography.bodyMedium.copy(
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

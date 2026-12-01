@@ -5,9 +5,7 @@ package com.oppzippy.openscq30.ui.utils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +30,7 @@ import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
 import com.oppzippy.openscq30.ui.theme.StudioButton
 import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioPickerDialog
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.theme.StudioValueRow
 
 @Composable
@@ -248,30 +247,27 @@ fun MultiSelect(
             } else {
                 options.forEachIndexed { index, value ->
                     val isChecked = selectedOptions.contains(index)
-                    LabeledSwitch(
-                        label = value,
-                        isChecked = isChecked,
-                        onCheckedChange = { isChecked ->
+                    StudioSwitchRow(
+                        title = value,
+                        on = isChecked,
+                        onChange = { isChecked ->
                             if (isChecked) {
                                 onChange(selectedOptions.toMutableSet().apply { add(index) })
                             } else {
                                 onChange(selectedOptions.toMutableSet().apply { remove(index) })
                             }
                         },
-                        extraButtons = {
-                            Spacer(Modifier.height(48.dp))
-                            if (onRemove != null && !isChecked) {
-                                OutlinedIconButton(
-                                    onClick = { removeOptionConfirmation = index },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.remove_24px),
-                                        contentDescription = stringResource(R.string.delete),
-                                    )
-                                }
-                            }
-                        },
                     )
+                    if (onRemove != null && !isChecked) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            OutlinedIconButton(onClick = { removeOptionConfirmation = index }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.remove_24px),
+                                    contentDescription = stringResource(R.string.delete),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

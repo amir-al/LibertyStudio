@@ -2,12 +2,12 @@
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +45,7 @@ import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.theme.StudioPickerDialog
 import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioValueRow
+import com.oppzippy.openscq30.ui.theme.studioPrimaryInk
 
 @Composable
 internal fun SidePicker(side: String, onSelect: (String) -> Unit) {
@@ -77,16 +78,18 @@ internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: 
                     val selected = index == selectedIndex
                     val color = MaterialTheme.colorScheme
                     StudioPanel(
-                        Modifier.heightIn(min = 116.dp).selectable(selected = selected, role = Role.RadioButton) {
-                            open = false
-                            if (!selected) onSelect(value)
-                        },
-                        spacing = 6.dp,
+                        modifier = Modifier.heightIn(min = 116.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .selectable(selected = selected, role = Role.RadioButton) {
+                                open = false
+                                if (!selected) onSelect(value)
+                            },
+                        spacing = 8.dp,
+                        containerColor = if (selected) color.surfaceContainerHighest else color.surfaceContainerLow,
                     ) {
                         Text(
                             label,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (selected) color.tertiary else color.onSurface,
                             minLines = 2,
                         )
                         preset.presets.getOrNull(index)?.let { curve ->
@@ -154,38 +157,11 @@ private fun StudioChoice(
     onSelect: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(colors.surfaceContainer)
-            .clickable(enabled = options.isNotEmpty(), role = Role.Button) { open = true }
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(36.dp).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerHigh),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(
-                    if (title.startsWith("Double")) R.drawable.counter_2_24px else R.drawable.counter_1_24px,
-                ),
-                null,
-                tint = colors.onSurfaceVariant,
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            Text(
-                options.getOrNull(selectedIndex) ?: unselectedLabel,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface,
-            )
-        }
-        Text("›", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
-    }
+    StudioValueRow(
+        title = title,
+        value = options.getOrNull(selectedIndex) ?: unselectedLabel,
+        onClick = { if (options.isNotEmpty()) open = true },
+    )
     if (open) {
         StudioPickerDialog(
             title = title,
@@ -199,54 +175,77 @@ private fun StudioChoice(
 
 @Composable
 internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
-    val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
+    val options = remember(setting.setting) {
+        setting.setting.options.zip(setting.setting.localizedOptions).map { (value, label) ->
+            when (value) {
+                "NoiseCanceling" -> ListeningOption(value, "ANC", R.drawable.equalizer_24px)
+                "Transparency" -> ListeningOption(value, "Transparency", R.drawable.visibility_24px)
+                "Normal" -> ListeningOption(value, "Normal", R.drawable.earbuds_2_24px)
+                else -> ListeningOption(value, label)
+            }
+        }
+    }
+    ListeningModeTiles(options, setting.value, columns = 3, onSelect = onSelect)
+}
+
+@Composable
+internal fun TransportationModeSelector(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
+    val options = remember(setting.setting) {
+        setting.setting.options.zip(setting.setting.localizedOptions).map { (value, label) ->
+            ListeningOption(value, label)
+        }
+    }
+    ListeningModeTiles(options, setting.value, columns = 2, onSelect = onSelect)
+}
+
+private data class ListeningOption(val value: String, val label: String, val icon: Int? = null)
+
+@Composable
+private fun ListeningModeTiles(
+    options: List<ListeningOption>,
+    selectedValue: String,
+    columns: Int,
+    onSelect: (String) -> Unit,
+) {
+    if (options.isEmpty()) return
     val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    val gap = 6.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 250.dp || LocalDensity.current.fontScale > 1.3f) {
-            StudioSegmented(
-                options = choices,
-                selected = choices.firstOrNull { it.first == setting.value },
-                label = { (value, label) ->
-                    if (value == "NoiseCanceling") "ANC" else if (value == "Transparency") "Ambient" else label
-                },
-                onSelect = { onSelect(it.first) },
-                primary = true,
-            )
-        } else {
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                choices.forEach { (value, label) ->
-                    val selected = value == setting.value
-                    val ink = if (selected) colors.onPrimary else colors.onSurface
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).clip(MaterialTheme.shapes.medium)
-                            .background(if (selected) colors.primary else colors.surfaceContainerHigh)
-                            .selectable(selected, role = Role.RadioButton) { if (!selected) onSelect(value) }
-                            .padding(horizontal = 4.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            painterResource(
-                                when (value) {
-                                    "NoiseCanceling" -> R.drawable.equalizer_24px
-                                    "Transparency" -> R.drawable.visibility_24px
-                                    else -> R.drawable.earbuds_2_24px
-                                },
-                            ),
-                            contentDescription = null,
-                            tint = ink,
-                            modifier = Modifier.size(26.dp),
-                        )
-                        Text(
-                            if (value == "NoiseCanceling") "ANC" else if (value == "Transparency") "Ambient" else label,
-                            color = ink,
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                        )
+        val columnCount = minOf(columns, options.size)
+        val rowSize = if (maxWidth < 76.dp * columnCount || fontScale > 1.3f) 1 else columnCount
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            options.chunked(rowSize).forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    row.forEach { option ->
+                        val selected = option.value == selectedValue
+                        val ink = if (selected) studioPrimaryInk(colors.primary, colors.onPrimary) else colors.onSurface
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(if (selected) colors.primary else colors.surfaceContainerHigh)
+                                .selectable(selected, role = Role.RadioButton) {
+                                    if (!selected) onSelect(option.value)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                        ) {
+                            option.icon?.let { icon ->
+                                Icon(painterResource(icon), null, Modifier.size(24.dp), tint = ink)
+                            }
+                            Text(
+                                option.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = ink,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
+                    repeat(rowSize - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

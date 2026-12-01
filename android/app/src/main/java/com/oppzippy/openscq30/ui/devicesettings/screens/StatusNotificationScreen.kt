@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +82,12 @@ private fun StatusNotificationInner(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StudioPanel(spacing = 4.dp) {
+            Text("Featured controls", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Choose the settings shown in the persistent status notification.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             featuredSettingSlots.forEachIndexed { index, settingId ->
                 if (index > 0) HorizontalDivider()
                 OptionalSelect(
@@ -91,6 +99,12 @@ private fun StatusNotificationInner(
             }
         }
         StudioPanel(spacing = 4.dp) {
+            Text("Quick preset shortcuts", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Optional one-tap preset actions for the status notification.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             quickPresetSlots.forEachIndexed { index, slot ->
                 if (index > 0) HorizontalDivider()
                 OptionalSelect(

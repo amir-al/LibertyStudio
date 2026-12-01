@@ -40,6 +40,10 @@ fun <Rule : TestRule, A : ComponentActivity> addDemoDevice(
         composeRule.onNodeWithTag("modelList").performScrollToNode(hasText(modelName))
         composeRule.onNodeWithText(modelName).performClick()
     }
-    composeRule.onNodeWithText(composeRule.activity.getString(R.string.demo_mode)).performClick()
-    composeRule.onNodeWithText(modelName).performClick()
+    val pairingList = composeRule.onNodeWithTag("studioPairingList")
+    val demoToggle = composeRule.activity.getString(R.string.demo_mode)
+    pairingList.performScrollToNode(hasText(demoToggle))
+    composeRule.onNodeWithText(demoToggle).performClick()
+    pairingList.performScrollToNode(hasTestTag("studioDiscovered:$modelName"))
+    composeRule.onNodeWithTag("studioDiscovered:$modelName").performClick()
 }

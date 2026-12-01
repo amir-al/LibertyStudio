@@ -38,6 +38,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -64,21 +65,21 @@ import androidx.compose.ui.window.Dialog
 @Composable
 internal fun StudioPanel(
     modifier: Modifier = Modifier,
-    spacing: Dp = 12.dp,
+    spacing: Dp = 14.dp,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceContainerLow,
-        contentColor = colors.onSurface,
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(containerColor)
+            .padding(horizontal = 20.dp, vertical = 19.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing),
     ) {
-        Column(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(spacing),
-            content = content,
-        )
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            content()
+        }
     }
 }
 
@@ -92,24 +93,28 @@ internal fun StudioButton(
     enabled: Boolean = true,
 ) {
     val c = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
-    val fill = if (primary && enabled) c.primary else c.surfaceContainerHigh
+    val fill = when {
+        !enabled -> c.surfaceContainer
+        destructive -> c.errorContainer
+        primary -> c.primary
+        else -> c.surfaceContainerHigh
+    }
     val ink = when {
-        !enabled -> c.onSurfaceVariant.copy(alpha = 0.65f)
+        !enabled -> c.onSurfaceVariant.copy(alpha = 0.55f)
+        destructive -> c.onErrorContainer
         primary -> studioPrimaryInk(c.primary, c.onPrimary)
-        destructive -> c.error
         else -> c.onSurface
     }
     Box(
         modifier
-            .heightIn(min = 48.dp)
-            .clip(shape)
+            .heightIn(min = 52.dp)
+            .clip(CircleShape)
             .background(fill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        StudioInk(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -126,7 +131,6 @@ internal fun studioPrimaryInk(fill: Color, preferred: Color): Color {
 
 @Composable
 internal fun StudioStepBar(level: Int?, steps: Int, modifier: Modifier = Modifier) {
-    val shape = CircleShape
     val colors = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         for (step in 1..steps) {
@@ -134,7 +138,7 @@ internal fun StudioStepBar(level: Int?, steps: Int, modifier: Modifier = Modifie
                 Modifier
                     .weight(1f)
                     .height(4.dp)
-                    .clip(shape)
+                    .clip(CircleShape)
                     .background(if (level != null && step <= level) colors.primary else colors.outlineVariant),
             )
         }
@@ -150,57 +154,60 @@ internal fun <T> StudioSegmented(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
 ) {
+    if (options.isEmpty()) return
     val c = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val labels = options.map { label(it) }
         val measurer = rememberTextMeasurer()
         val style = MaterialTheme.typography.bodyMedium
-        val longest = labels.maxOfOrNull {
-            measurer.measure(AnnotatedString(it), style = style, softWrap = false).size.width
+        val longest = labels.maxOfOrNull { text ->
+            measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width
         } ?: 0
-        val perOption = with(density) { (maxWidth - 4.dp * (options.size - 1).coerceAtLeast(0)).toPx() } /
-            options.size.coerceAtLeast(1)
-        val horizontalPadding = with(density) { 12.dp.toPx() }
-        val stacked = density.fontScale > 1.3f || perOption < longest + horizontalPadding
+        val perOption = with(density) { maxWidth.toPx() } / options.size
+        val horizontalPadding = with(density) { 26.dp.toPx() }
+        val stacked = density.fontScale > 1.35f || perOption < longest + horizontalPadding
         if (stacked) {
             Column(
-                Modifier.fillMaxWidth().selectableGroup(),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .background(c.surfaceContainer).padding(5.dp).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 options.forEachIndexed { index, option ->
                     val on = option == selected
-                    val fill = if (on && primary) c.primary else if (on) c.secondaryContainer else c.surfaceContainer
                     Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape).background(fill)
-                            .then(if (on && !primary) Modifier.border(1.dp, c.primary, shape) else Modifier)
+                        Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(CircleShape)
+                            .background(if (on) c.primary else Color.Transparent)
                             .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        StudioInk(labels[index], color = if (on && primary) c.onPrimary else c.onSurface)
+                        StudioInk(
+                            labels[index],
+                            color = if (on) studioPrimaryInk(c.primary, c.onPrimary) else c.onSurfaceVariant,
+                        )
                     }
                 }
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+                Modifier.fillMaxWidth().clip(CircleShape)
+                    .background(c.surfaceContainer).padding(5.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 options.forEachIndexed { index, option ->
                     val on = option == selected
-                    val fill = if (on && primary) c.primary else if (on) c.secondaryContainer else c.surfaceContainer
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(shape).background(fill)
-                            .then(if (on && !primary) Modifier.border(1.dp, c.primary, shape) else Modifier)
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
+                            .background(if (on) c.primary else Color.Transparent)
                             .selectable(selected = on, role = Role.RadioButton) { if (!on) onSelect(option) }
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         StudioInk(
                             labels[index],
-                            color = if (on && primary) c.onPrimary else c.onSurface,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (on) studioPrimaryInk(c.primary, c.onPrimary) else c.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -213,32 +220,21 @@ internal fun <T> StudioSegmented(
 @Composable
 private fun StudioSwitchMark(on: Boolean, enabled: Boolean = true) {
     val c = MaterialTheme.colorScheme
-    val track = if (on && enabled) c.primary else c.surfaceContainerHighest
-    val edge = when {
-        !enabled -> c.outlineVariant
+    val track = when {
+        !enabled -> c.surfaceContainer
         on -> c.primary
-        else -> c.outlineVariant
+        else -> c.surfaceContainerHighest
     }
     val knob = when {
-        !enabled -> c.outlineVariant
-        on -> c.onPrimary
+        !enabled -> c.onSurfaceVariant.copy(alpha = 0.45f)
+        on -> studioPrimaryInk(c.primary, c.onPrimary)
         else -> c.onSurfaceVariant
     }
     Box(
-        Modifier
-            .size(width = 44.dp, height = 26.dp)
-            .clip(CircleShape)
-            .background(track)
-            .border(1.dp, edge, CircleShape)
-            .padding(4.dp),
+        Modifier.size(width = 50.dp, height = 30.dp).clip(CircleShape).background(track).padding(4.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(
-            Modifier
-                .size(18.dp)
-                .clip(CircleShape)
-                .background(knob),
-        )
+        Box(Modifier.size(22.dp).clip(CircleShape).background(knob))
     }
 }
 
@@ -269,46 +265,37 @@ internal fun <T> StudioTabBar(
     tabs: List<T>,
     selected: T,
     label: (T) -> String,
-    icon: ((T) -> Int)? = null,
+    icon: (T) -> Int? = { null },
     onSelect: (T) -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    Surface(color = c.background, contentColor = c.onSurface) {
+    Surface(color = c.background, contentColor = c.onBackground) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                .height(IntrinsicSize.Min)
+                .clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainerHigh)
+                .padding(4.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (tab in tabs) {
                 val on = tab == selected
+                val ink = if (on) studioPrimaryInk(c.primary, c.onPrimary) else c.onSurfaceVariant
                 Column(
-                    Modifier.weight(1f).heightIn(min = 58.dp)
-                        .testTag("studioTab:${label(tab)}")
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp)
                         .clip(MaterialTheme.shapes.large)
+                        .background(if (on) c.primary else Color.Transparent)
+                        .testTag("studioTab:${label(tab)}")
                         .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(tab) }
-                        .padding(vertical = 5.dp, horizontal = 2.dp),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 ) {
-                    if (icon != null) {
-                        Box(
-                            Modifier.size(width = 48.dp, height = 30.dp)
-                                .clip(CircleShape)
-                                .background(if (on) c.secondaryContainer else Color.Transparent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painterResource(icon(tab)),
-                                contentDescription = null,
-                                tint = if (on) c.primary else c.onSurfaceVariant,
-                                modifier = Modifier.size(21.dp),
-                            )
-                        }
-                    }
+                    icon(tab)?.let { Icon(painterResource(it), null, Modifier.size(20.dp), tint = ink) }
                     StudioInk(
                         label(tab),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
-                        color = if (on) c.primary else c.onSurfaceVariant,
+                        color = ink,
                     )
                 }
             }
@@ -339,21 +326,18 @@ internal fun StudioValueRow(
 ) {
     val c = MaterialTheme.colorScheme
     Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+        modifier.fillMaxWidth().heightIn(min = 58.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (title != null) {
-            StudioInk(title, Modifier.weight(1f))
+            StudioInk(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         }
         StudioInk(
             value,
             Modifier.weight(if (title == null) 1f else 0.9f),
-            color = if (enabled) c.primary else c.onSurfaceVariant,
+            color = if (enabled) c.onSurfaceVariant else c.onSurfaceVariant.copy(alpha = 0.5f),
             textAlign = if (title == null) TextAlign.Start else TextAlign.End,
         )
         StudioInk("›", style = MaterialTheme.typography.titleLarge, color = c.onSurfaceVariant)
@@ -379,7 +363,7 @@ internal fun StudioSlider(
     if (valueRange.endInclusive <= valueRange.start || !value.isFinite()) return
     val c = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val accent = if (enabled) c.primary else c.outline
+    val accent = if (enabled) c.onSurface else c.outline
     Slider(
         value = value.coerceIn(valueRange),
         valueRange = valueRange,
@@ -390,7 +374,7 @@ internal fun StudioSlider(
         onValueChangeFinished = onValueChangeFinished,
         thumb = {
             Box(
-                Modifier.size(20.dp).clip(CircleShape).background(accent),
+                Modifier.size(18.dp).clip(CircleShape).background(accent),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(c.surface))
@@ -415,15 +399,14 @@ internal fun StudioSlider(
 @Composable
 internal fun StudioDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
+                .clip(MaterialTheme.shapes.extraLarge)
                 .background(c.surfaceContainerHigh)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 22.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             CompositionLocalProvider(LocalContentColor provides c.onSurface) {
                 StudioInk(title, style = MaterialTheme.typography.titleLarge)
@@ -499,7 +482,8 @@ internal fun StudioAlertDialog(
     val shape = MaterialTheme.shapes.large
     Dialog(onDismissRequest = onDismissRequest) {
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainerHigh).padding(20.dp),
+            Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainerHigh)
+                .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CompositionLocalProvider(LocalContentColor provides c.onSurface) {

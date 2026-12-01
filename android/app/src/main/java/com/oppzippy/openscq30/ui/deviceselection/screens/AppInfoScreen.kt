@@ -20,6 +20,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,9 +48,8 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(text = stringResource(id = R.string.info))
-                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text("About", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -72,30 +72,36 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
                 ) {
-                    StudioPanel {
-                        Text("Liberty Studio", style = MaterialTheme.typography.headlineMedium)
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        Text("Liberty Studio", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "Version ${BuildConfig.VERSION_NAME} / A3947",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            "A focused, local controller for Soundcore Liberty 4 NC.",
+                            "Version ${BuildConfig.VERSION_NAME} · A3947",
                             style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            "Built on OpenSCQ30. Presentation components adapted from PairFree. GPL-3.0.",
-                            style = MaterialTheme.typography.bodySmall,
+                            "A private, local controller focused on Liberty 4 NC.",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    StudioPanel {
+                        Text("Open source", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Bluetooth and hardware infrastructure from OpenSCQ30. Graphite presentation adapts ideas and GPL components from PairFree.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-                            HtmlText(
-                                """<a href="https://github.com/amir-al/LibertyStudio">Liberty Studio source code</a>""",
-                            )
-                            HtmlText("""<a href="https://github.com/Omega-Destroyer/PairFree">PairFree UI</a>""")
+                            HtmlText("""<a href="https://github.com/amir-al/LibertyStudio">Liberty Studio source</a>""")
+                            HtmlText("""<a href="https://github.com/Oppzippy/OpenSCQ30">OpenSCQ30</a>""")
+                            HtmlText("""<a href="https://github.com/Omega-Destroyer/PairFree">PairFree</a>""")
                         }
                     }
                     var showLegal by remember { mutableStateOf(false) }
-                    StudioPanel(Modifier.padding(top = 12.dp)) {
+                    StudioPanel(Modifier.padding(top = 14.dp)) {
                         StudioButton(
                             if (showLegal) "Hide licenses and upstream notices" else "Licenses and upstream notices",
                             { showLegal = !showLegal },

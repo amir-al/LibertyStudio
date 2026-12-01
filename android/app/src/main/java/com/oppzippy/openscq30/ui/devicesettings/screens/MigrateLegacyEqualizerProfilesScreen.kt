@@ -2,6 +2,8 @@ package com.oppzippy.openscq30.ui.devicesettings.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -21,26 +23,33 @@ fun MigrateLegacyEqualizerProfilesScreen(
     legacyEqualizerProfiles: List<LegacyEqualizerProfile>,
     onMigrateLegacyEqualizerProfile: (LegacyEqualizerProfile) -> Unit,
 ) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         if (legacyEqualizerProfiles.isEmpty()) {
             item {
-                StudioPanel {
-                    Text("No legacy profiles to migrate", style = MaterialTheme.typography.titleLarge)
+                StudioPanel(Modifier.padding(vertical = 8.dp)) {
+                    Text("Nothing to migrate", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Profiles from earlier versions will appear here when available.",
+                        "No legacy equalizer profiles were found on this device.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-        }
-        items(legacyEqualizerProfiles) { profile ->
-            StudioPanel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(modifier = Modifier.weight(1f), text = profile.name)
-                    StudioButton(
-                        stringResource(R.string.migrate),
-                        { onMigrateLegacyEqualizerProfile(profile) },
-                    )
+        } else {
+            item {
+                Text(
+                    "Move older equalizer profiles into the current profile library.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            items(legacyEqualizerProfiles) { profile ->
+                StudioPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(profile.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        StudioButton(stringResource(R.string.migrate), { onMigrateLegacyEqualizerProfile(profile) })
+                    }
                 }
             }
         }
