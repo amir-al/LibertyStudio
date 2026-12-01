@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ fun SelectDeviceForPairingScreen(
     onDescriptorSelected: (ConnectionDescriptor) -> Unit,
     onBackClick: () -> Unit,
     onRetry: () -> Unit = {},
+    onBluetoothSettings: (() -> Unit)? = null,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -62,21 +64,22 @@ fun SelectDeviceForPairingScreen(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.padding(innerPadding).padding(horizontal = 18.dp).fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.padding(innerPadding).padding(horizontal = 18.dp).fillMaxSize()
+                .testTag("studioPairingList"),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (model == LIBERTY_MODEL) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Find your earbuds", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "Keep Liberty 4 NC nearby and pair them once in Android Bluetooth settings.",
-                            style = MaterialTheme.typography.bodyLarge,
+                            "Keep your earbuds nearby and pair them in Android Bluetooth settings.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                item { LibertyArtwork(Modifier.fillMaxWidth().height(156.dp)) }
+                item { LibertyArtwork(Modifier.fillMaxWidth().height(96.dp)) }
             }
 
             item {
@@ -86,15 +89,13 @@ fun SelectDeviceForPairingScreen(
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     StudioSwitchRow(stringResource(R.string.demo_mode), isDemoMode, onDemoModeChange)
-                    Text(
-                        if (isDemoMode) {
-                            "Simulated earbuds. No physical Bluetooth connection."
-                        } else {
-                            "Leave off when connecting real earbuds."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (isDemoMode) {
+                        Text(
+                            "Simulated earbuds. No physical Bluetooth connection.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -123,12 +124,15 @@ fun SelectDeviceForPairingScreen(
                             .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Nothing found yet", style = MaterialTheme.typography.titleMedium)
+                        Text("No earbuds found", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Confirm the earbuds are paired in Android settings, then try again.",
+                            "Pair your earbuds in Bluetooth settings, then retry discovery.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         StudioButton("Retry", onRetry, Modifier.fillMaxWidth(), primary = true)
+                        if (!isDemoMode && onBluetoothSettings != null) {
+                            StudioButton("Bluetooth settings", onBluetoothSettings, Modifier.fillMaxWidth())
+                        }
                     }
                 }
             } else {
@@ -136,6 +140,7 @@ fun SelectDeviceForPairingScreen(
                     Row(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .testTag("studioDiscovered:${descriptor.name}")
                             .clickable { onDescriptorSelected(descriptor) }
                             .padding(horizontal = 18.dp, vertical = 17.dp),
                         verticalAlignment = Alignment.CenterVertically,

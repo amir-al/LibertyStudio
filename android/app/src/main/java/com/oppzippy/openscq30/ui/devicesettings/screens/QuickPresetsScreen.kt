@@ -4,7 +4,6 @@ package com.oppzippy.openscq30.ui.devicesettings.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,24 +11,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
@@ -54,28 +59,7 @@ fun QuickPresetsScreen(
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = { CreateQuickPresetFloatingButton(onCreate = onCreate) },
-    ) { innerPadding ->
-        Box(Modifier.padding(innerPadding)) {
-            QuickPresetsList(
-                quickPresets = quickPresets,
-                onActivate = onActivate,
-                onEdit = onEdit,
-                onDelete = onDelete,
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickPresetsList(
-    quickPresets: List<QuickPreset>,
-    onActivate: (String) -> Unit,
-    onEdit: (String) -> Unit,
-    onDelete: (String) -> Unit,
-) {
+    val existingNames = remember(quickPresets) { quickPresets.mapTo(mutableSetOf()) { it.name } }
     var deleteDialog by remember { mutableStateOf<String?>(null) }
     deleteDialog?.let { currentDeleteDialog ->
         StudioAlertDialog(
@@ -99,88 +83,85 @@ private fun QuickPresetsList(
         )
     }
 
-    if (quickPresets.isNotEmpty()) {
-        LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Text("Listening scenes", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Recall several earbud settings at once.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            items(quickPresets) { preset ->
-                Column(
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(preset.name, style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                "${preset.fields.count { it.isEnabled }} saved controls",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        StudioButton("Use", { onActivate(preset.name) }, primary = true)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StudioButton(
-                            stringResource(R.string.edit),
-                            { onEdit(preset.name) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        StudioButton(
-                            stringResource(R.string.delete),
-                            { deleteDialog = preset.name },
-                            modifier = Modifier.weight(1f),
-                            destructive = true,
-                        )
-                    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "create") {
+            if (quickPresets.isEmpty()) {
+                StudioPanel {
+                    Text("No quick presets yet", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "Save your current earbud settings as a preset.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    CreateQuickPresetButton(existingNames, onCreate)
                 }
+            } else {
+                CreateQuickPresetButton(existingNames, onCreate)
             }
         }
-    } else {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Icon(
-                painterResource(R.drawable.bolt_24px),
-                contentDescription = null,
-                modifier = Modifier.padding(bottom = 6.dp),
-            )
-            Text("No listening scenes yet", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "Create a preset to save a group of settings for travel, work or quiet listening.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        items(quickPresets, key = { "preset:${it.name}" }) { preset ->
+            Column(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(preset.name, style = MaterialTheme.typography.titleLarge)
+                        val enabledCount = remember(preset.fields) { preset.fields.count { it.isEnabled } }
+                        Text(
+                            "$enabledCount saved controls",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    StudioButton("Use", { onActivate(preset.name) }, primary = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StudioButton(
+                        stringResource(R.string.edit),
+                        { onEdit(preset.name) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    StudioButton(
+                        stringResource(R.string.delete),
+                        { deleteDialog = preset.name },
+                        modifier = Modifier.weight(1f),
+                        destructive = true,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
+private fun CreateQuickPresetButton(existingNames: Set<String>, onCreate: (String) -> Unit) {
     var isDialogShown by remember { mutableStateOf(false) }
     if (isDialogShown) {
         var name by remember { mutableStateOf("") }
+        val focusRequester = remember { FocusRequester() }
+        val trimmedName = name.trim()
+        val duplicate = trimmedName in existingNames
+        val canCreate = trimmedName.isNotEmpty() && !duplicate
+        val create = {
+            if (canCreate) {
+                isDialogShown = false
+                onCreate(trimmedName)
+            }
+        }
         StudioAlertDialog(
             onDismissRequest = { isDialogShown = false },
             confirmButton = {
                 StudioButton(
                     text = stringResource(R.string.create),
-                    onClick = {
-                        isDialogShown = false
-                        onCreate(name)
-                    },
+                    onClick = create,
                     modifier = Modifier.fillMaxWidth().testTag("studioQuickPresetCreate"),
                     primary = true,
-                    enabled = name.isNotBlank(),
+                    enabled = canCreate,
                 )
             },
             dismissButton = {
@@ -188,29 +169,35 @@ private fun CreateQuickPresetFloatingButton(onCreate: (String) -> Unit) {
             },
             title = { Text(stringResource(R.string.create_quick_preset)) },
             text = {
+                val keyboard = LocalSoftwareKeyboardController.current
+                LaunchedEffect(focusRequester) {
+                    focusRequester.requestFocus()
+                    keyboard?.show()
+                }
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.name)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    isError = duplicate,
+                    supportingText = if (duplicate) {
+                        { Text("A preset with this name already exists.") }
+                    } else {
+                        null
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { create() }),
                 )
             },
         )
     }
 
-    ExtendedFloatingActionButton(
-        modifier = Modifier.testTag("studioQuickPresetOpen"),
+    StudioButton(
+        text = stringResource(R.string.create_quick_preset),
         onClick = { isDialogShown = true },
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.add_24px),
-                contentDescription = stringResource(R.string.create),
-            )
-        },
-        text = { Text(stringResource(R.string.create_quick_preset)) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.fillMaxWidth().testTag("studioQuickPresetOpen"),
+        primary = true,
     )
 }
 
@@ -272,7 +259,7 @@ fun EditQuickPresetPage(
 @Composable
 private fun PreviewQuickPresetsList() {
     OpenSCQ30Theme {
-        QuickPresetsList(
+        QuickPresetsScreen(
             quickPresets = listOf(
                 QuickPreset(name = "Preset 1", fields = emptyList()),
                 QuickPreset(name = "Preset 2", fields = emptyList()),
@@ -281,6 +268,7 @@ private fun PreviewQuickPresetsList() {
             onEdit = {},
             onActivate = {},
             onDelete = {},
+            onCreate = {},
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.oppzippy.openscq30.ui.utils
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,33 +45,40 @@ fun PermissionCheck(
     }
 
     if (!permissionState.status.isGranted) {
-        StudioPermissionPrompt(prompt, onRequest = { permissionState.launchPermissionRequest() })
+        StudioPermissionPrompt(
+            prompt,
+            onRequest = { permissionState.launchPermissionRequest() },
+            forNotifications = permission == Manifest.permission.POST_NOTIFICATIONS,
+        )
     } else {
         content()
     }
 }
 
 @Composable
-internal fun StudioPermissionPrompt(prompt: String, onRequest: () -> Unit) {
+internal fun StudioPermissionPrompt(prompt: String, onRequest: () -> Unit, forNotifications: Boolean = false) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 34.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("Liberty Studio", style = MaterialTheme.typography.titleMedium)
-            Box(
-                Modifier.size(76.dp).clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.bluetooth_24px), null, Modifier.size(34.dp))
-            }
-            Text("Connect locally", style = MaterialTheme.typography.headlineLarge)
+        Box(
+            Modifier.size(64.dp).clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            val icon = if (forNotifications) R.drawable.notifications_24px else R.drawable.bluetooth_24px
+            Icon(painterResource(icon), null, Modifier.size(28.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val title = if (forNotifications) "Enable notification controls" else "Allow earbud discovery"
+            Text(title, style = MaterialTheme.typography.headlineMedium)
             Text(prompt, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                "Access is used locally to discover and control your saved earbuds.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val details = if (forNotifications) {
+                "Show earbud controls and quick presets in the status notification."
+            } else {
+                "Liberty Studio uses this permission for local device discovery."
+            }
+            Text(details, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         StudioButton(
             stringResource(R.string.request_permission),

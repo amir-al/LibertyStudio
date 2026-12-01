@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,32 +72,24 @@ private val graphiteShapes = Shapes(
     extraLarge = RoundedCornerShape(38.dp),
 )
 
-@Composable
-internal fun GraphiteStudioTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
-    val dark = darkTheme ?: (MaterialTheme.colorScheme.background.luminance() < 0.5f)
-    val base = MaterialTheme.typography
-    val typography = remember(base) {
-        base.copy(
-            displaySmall = base.displaySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1.1).sp),
-            headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.75).sp),
-            headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.45).sp),
-            headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-            titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
-            titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
-            labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
-            labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
-        )
-    }
-    MaterialTheme(
-        colorScheme = if (dark) graphiteDark else graphiteLight,
-        shapes = graphiteShapes,
-        typography = typography,
-        content = content,
-    )
-}
+private val graphiteTypography = Typography.copy(
+    displaySmall = Typography.displaySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1.1).sp),
+    headlineLarge = Typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.75).sp),
+    headlineMedium = Typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.45).sp),
+    headlineSmall = Typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+    titleLarge = Typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
+    titleMedium = Typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = Typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
+    labelMedium = Typography.labelMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+    labelSmall = Typography.labelSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+)
 
 @Composable
-internal fun PrecisionStudioTheme(content: @Composable () -> Unit) {
-    GraphiteStudioTheme(content = content)
+internal fun GraphiteStudioTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = if (darkTheme) graphiteDark else graphiteLight,
+        shapes = graphiteShapes,
+        typography = graphiteTypography,
+        content = content,
+    )
 }

@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -28,10 +31,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -39,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -63,17 +68,21 @@ import androidx.compose.ui.window.Dialog
 internal fun StudioPanel(
     modifier: Modifier = Modifier,
     spacing: Dp = 14.dp,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(containerColor)
             .padding(horizontal = 20.dp, vertical = 19.dp),
         verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -154,9 +163,9 @@ internal fun <T> StudioSegmented(
         val labels = options.map { label(it) }
         val measurer = rememberTextMeasurer()
         val style = MaterialTheme.typography.bodyMedium
-        val longest = labels.maxOfOrNull { text ->
-            measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width
-        } ?: 0
+        val longest = remember(labels, measurer, style) {
+            labels.maxOf { text -> measurer.measure(AnnotatedString(text), style = style, softWrap = false).size.width }
+        }
         val perOption = with(density) { maxWidth.toPx() } / options.size
         val horizontalPadding = with(density) { 26.dp.toPx() }
         val stacked = density.fontScale > 1.35f || perOption < longest + horizontalPadding
@@ -254,30 +263,41 @@ internal fun StudioSwitchRow(
 }
 
 @Composable
-internal fun <T> StudioTabBar(tabs: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> StudioTabBar(
+    tabs: List<T>,
+    selected: T,
+    label: (T) -> String,
+    icon: (T) -> Int? = { null },
+    onSelect: (T) -> Unit,
+) {
     val c = MaterialTheme.colorScheme
-    Surface(color = c.background, shadowElevation = 0.dp) {
+    Surface(color = c.background, contentColor = c.onBackground) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(22.dp)).background(c.surfaceContainerLow)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                .height(IntrinsicSize.Min)
+                .clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainerHigh)
                 .padding(4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (tab in tabs) {
                 val on = tab == selected
-                Box(
-                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(17.dp))
-                        .background(if (on) c.surfaceContainerHighest else Color.Transparent)
+                val ink = if (on) studioPrimaryInk(c.primary, c.onPrimary) else c.onSurfaceVariant
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(if (on) c.primary else Color.Transparent)
                         .testTag("studioTab:${label(tab)}")
-                        .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(tab) },
-                    contentAlignment = Alignment.Center,
+                        .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(tab) }
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 ) {
+                    icon(tab)?.let { Icon(painterResource(it), null, Modifier.size(20.dp), tint = ink) }
                     StudioInk(
                         label(tab),
-                        Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
-                        color = if (on) c.onSurface else c.onSurfaceVariant,
+                        color = ink,
                     )
                 }
             }
@@ -307,21 +327,28 @@ internal fun StudioValueRow(
     enabled: Boolean = true,
 ) {
     val c = MaterialTheme.colorScheme
+    val valueColor = if (enabled) c.onSurfaceVariant else c.onSurfaceVariant.copy(alpha = 0.5f)
+    val stack = title != null && LocalDensity.current.fontScale > 1.3f
     Row(
         modifier.fillMaxWidth().heightIn(min = 58.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (title != null) {
-            StudioInk(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        when {
+            title == null -> StudioInk(value, Modifier.weight(1f), color = valueColor)
+
+            stack -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                StudioInk(title, style = MaterialTheme.typography.bodyLarge)
+                StudioInk(value, color = valueColor)
+            }
+
+            else -> {
+                StudioInk(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                StudioInk(value, Modifier.widthIn(max = 116.dp), color = valueColor, textAlign = TextAlign.End)
+            }
         }
-        StudioInk(
-            value,
-            Modifier.weight(if (title == null) 1f else 0.9f),
-            color = if (enabled) c.onSurfaceVariant else c.onSurfaceVariant.copy(alpha = 0.5f),
-            textAlign = if (title == null) TextAlign.Start else TextAlign.End,
-        )
         StudioInk("›", style = MaterialTheme.typography.titleLarge, color = c.onSurfaceVariant)
     }
 }
@@ -390,8 +417,10 @@ internal fun StudioDialog(title: String, onDismiss: () -> Unit, content: @Compos
                 .padding(horizontal = 22.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            StudioInk(title, style = MaterialTheme.typography.titleLarge)
-            content()
+            CompositionLocalProvider(LocalContentColor provides c.onSurface) {
+                StudioInk(title, style = MaterialTheme.typography.titleLarge)
+                content()
+            }
         }
     }
 }

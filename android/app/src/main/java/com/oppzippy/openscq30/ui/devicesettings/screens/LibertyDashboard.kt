@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,19 +23,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -45,16 +48,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
+import com.oppzippy.openscq30.lib.wrapper.Equalizer
 import com.oppzippy.openscq30.lib.wrapper.QuickPreset
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
@@ -70,8 +79,15 @@ import com.oppzippy.openscq30.ui.theme.StudioSegmented
 import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.theme.StudioStepBar
 import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
+import com.oppzippy.openscq30.ui.theme.StudioTabBar
+import com.oppzippy.openscq30.ui.theme.studioPrimaryInk
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 private enum class StudioPage(val label: String, val icon: Int) {
     Home("Home", R.drawable.earbuds_2_24px),
@@ -80,18 +96,57 @@ private enum class StudioPage(val label: String, val icon: Int) {
     Device("Device", R.drawable.settings_24px),
 }
 
+private val gestures = listOf("Single", "Double", "Triple", "Long")
+private val audioFeatures = listOf("ldac", "surroundSound", "gamingMode", "soundLeakCompensation")
+private val noiseModeCycle = listOf("normalModeInCycle", "transparencyModeInCycle", "noiseCancelingModeInCycle")
+private val touchPreferences = listOf("touchLock", "touchTone")
+private val wearAndPower = listOf("autoPlayPause", "wearingTone", "lowBatteryPrompt", "autoPowerOff")
+private val volumeProtection = listOf("limitHighVolume", "limitHighVolumeDbLimit", "limitHighVolumeRefreshRate")
+private val resetGesturesAction = Setting.Action()
+private val dashboardSettingIds = buildList {
+    addAll(
+        listOf(
+            "batteryLevelLeft", "batteryLevelRight", "caseBatteryLevel", "isChargingLeft", "isChargingRight",
+            "ambientSoundMode", "noiseCancelingMode", "transparencyMode", "manualNoiseCanceling", "transportationMode",
+            "adaptiveNoiseCanceling", "environmentDetection", "windNoiseSuppression",
+            "volumeAdjustments", "presetEqualizerProfile", "customEqualizerProfile", "resetButtonsToDefault",
+        ),
+    )
+    listOf("left", "right").forEach { side -> gestures.forEach { add("$side${it}Press") } }
+    addAll(audioFeatures)
+    addAll(noiseModeCycle)
+    addAll(touchPreferences)
+    addAll(wearAndPower)
+    addAll(volumeProtection)
+}
+
+internal fun Flow<Int>.observeLibertySettings(readSetting: (String) -> Setting?): Flow<Map<String, Setting>> = map {
+    try {
+        buildMap(dashboardSettingIds.size) {
+            dashboardSettingIds.forEach { id ->
+                val setting = readSetting(id)
+                // Action settings are stateless and decoded with a new identity on every read.
+                if (setting != null) put(id, if (setting is Setting.Action) resetGesturesAction else setting)
+            }
+        }
+    } catch (_: IllegalStateException) {
+        // The currently observed device may close while a snapshot is being read.
+        emptyMap()
+    }
+}.distinctUntilChanged().flowOn(Dispatchers.Default)
+
 /** A3947-only presentation. Every hardware write uses the existing setting callback. */
 @Composable
 fun LibertyDashboard(
     screens: List<ScreenInfo>,
-    settings: List<Pair<String, Setting>>,
+    settings: Map<String, Setting>,
     setSettings: (List<Pair<String, Value>>) -> Unit,
     onNavigation: (Screen) -> Unit,
     demoSession: Boolean? = null,
     quickPresets: List<QuickPreset> = emptyList(),
     onActivatePreset: (String) -> Unit = {},
 ) {
-    val state = remember(settings) { settings.toMap() }
+    val state = settings
     val categories = remember(screens) {
         screens.mapNotNull { info ->
             (info.baseRoute as? Screen.SettingsCategory)?.let { it.categoryId to info }
@@ -102,10 +157,13 @@ fun LibertyDashboard(
     var controlSide by rememberSaveable { mutableStateOf("Left") }
     val colorScheme = MaterialTheme.colorScheme
     val pageState = rememberSaveableStateHolder()
-    val eqSetting = state["volumeAdjustments"] as? Setting.EqualizerSetting
-    var eqDraft by remember(eqSetting) { mutableStateOf(eqSetting?.value.orEmpty()) }
-    var selectedBand by remember(eqSetting) { mutableIntStateOf(0) }
-    var showAdvanced by rememberSaveable { mutableStateOf(false) }
+    val eqSetting = (state["volumeAdjustments"] as? Setting.EqualizerSetting)?.takeIf {
+        !it.readOnly && it.value.size >= 2 && it.setting.bandHz.size == it.value.size && it.setting.max > it.setting.min
+    }
+    // Include the device curve in the saved state key so Back cannot restore a draft over a changed curve.
+    val eqDraft = key(eqSetting) { rememberSaveable { mutableStateOf<ShortArray?>(null) } }
+    val selectedBand = key(eqSetting?.setting) { rememberSaveable { mutableIntStateOf(0) } }
+    val hasEqEdits = remember(eqDraft) { derivedStateOf { eqDraft.value != null } }
     Column(Modifier.fillMaxSize().background(colorScheme.background)) {
         pageState.SaveableStateProvider(page.name) {
             LazyColumn(
@@ -114,47 +172,43 @@ fun LibertyDashboard(
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 28.dp),
             ) {
-                if (state.isEmpty()) {
-                    item {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text("Waiting for device settings…", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
                 when (page) {
                     StudioPage.Home -> {
-                        item { StudioHero(state, demoSession) }
-                        item {
+                        item(key = "product") { StudioHero(state, demoSession) }
+                        item(key = "listening") {
                             NoisePanel(
                                 state = state,
                                 onWrite = { id, value -> setSettings(listOf(id to value)) },
-                                onDetails = null,
                             )
                         }
-                        item {
+                        item(key = "shortcuts") {
                             Row(
-                                Modifier.fillMaxWidth(),
+                                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 GraphiteShortcut(
                                     title = "Equalizer",
                                     subtitle = currentEqLabel(state),
                                     icon = R.drawable.equalizer_24px,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
                                 ) { pageName = StudioPage.Sound.name }
                                 GraphiteShortcut(
                                     title = "Touch controls",
                                     subtitle = "Left & right",
                                     icon = R.drawable.earbuds_2_24px,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
                                 ) { pageName = StudioPage.Controls.name }
                             }
                         }
-                        item {
+                        item(key = "presets") {
                             StudioCard(spacing = 8.dp) {
-                                SectionHeader("Quick presets") { onNavigation(Screen.QuickPresets) }
+                                SectionHeader(
+                                    "Quick presets",
+                                    if (quickPresets.isEmpty()) "Set up" else "Manage",
+                                ) { onNavigation(Screen.QuickPresets) }
                                 if (quickPresets.isEmpty()) {
                                     Text(
-                                        "Save a listening setup for one-tap recall.",
+                                        "Save your current earbud settings as a preset.",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 } else {
@@ -171,52 +225,33 @@ fun LibertyDashboard(
                     }
 
                     StudioPage.Sound -> {
-                        item { PageHeading("Sound", "Shape the way Liberty 4 NC sounds.") }
-                        item {
-                            StudioCard {
-                                SectionHeader("Sound profile")
-                                val dirty = eqSetting != null && eqDraft != eqSetting.value
-                                PresetPicker(state["presetEqualizerProfile"], enabled = !dirty) { value ->
+                        item(key = "equalizer") {
+                            StudioCard(spacing = 10.dp) {
+                                SectionHeader("Equalizer")
+                                EqualizerPresetRow(state["presetEqualizerProfile"], hasEqEdits) { value ->
                                     setSettings(listOf("presetEqualizerProfile" to value.toValue()))
                                 }
                                 HorizontalDivider()
-                                HardwareEqEditor(
-                                    setting = eqSetting,
-                                    draft = eqDraft,
-                                    selected = selectedBand,
-                                    onDraftChange = { eqDraft = it },
-                                    onBandChange = { selectedBand = it },
-                                    onApply = { values ->
-                                        setSettings(listOf("volumeAdjustments" to values.toValue()))
-                                    },
-                                )
-                                val profile = state["customEqualizerProfile"]
-                                if (profile is Setting.ModifiableSelectSetting) {
-                                    HorizontalDivider()
-                                    if (dirty) {
-                                        Text(
-                                            "Apply or discard your curve before managing saved profiles.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    } else {
-                                        StudioSettingRow("customEqualizerProfile", profile) { id, value ->
-                                            setSettings(listOf(id to value))
-                                        }
-                                    }
-                                }
+                                HardwareEqEditor(eqSetting, eqDraft, selectedBand)
                             }
                         }
                         item {
                             SettingGroup(
                                 "Audio features",
                                 state,
-                                listOf("ldac", "surroundSound", "gamingMode", "soundLeakCompensation"),
+                                audioFeatures,
                                 setSettings,
                             )
                         }
-                        item {
-                            StudioCard(spacing = 2.dp) {
+                        item(key = "profiles") {
+                            StudioCard(spacing = 6.dp) {
+                                SectionHeader("Saved profiles")
+                                val profile = state["customEqualizerProfile"] as? Setting.ModifiableSelectSetting
+                                if (profile != null) {
+                                    CustomEqualizerProfileRow(profile, hasEqEdits, setSettings)
+                                }
                                 categories["equalizerImportExport"]?.let { info ->
+                                    if (profile != null) HorizontalDivider()
                                     SettingsLink(info) { onNavigation(info.baseRoute) }
                                     HorizontalDivider()
                                 }
@@ -234,7 +269,7 @@ fun LibertyDashboard(
                         }
                         item {
                             StudioCard(spacing = 4.dp) {
-                                listOf("Single", "Double", "Triple", "Long").forEachIndexed { index, press ->
+                                gestures.forEachIndexed { index, press ->
                                     if (index > 0) HorizontalDivider()
                                     val id = controlSide.lowercase() + press + "Press"
                                     key(id) {
@@ -251,7 +286,7 @@ fun LibertyDashboard(
                             SettingGroup(
                                 "Noise mode cycle",
                                 state,
-                                listOf("normalModeInCycle", "transparencyModeInCycle", "noiseCancelingModeInCycle"),
+                                noiseModeCycle,
                                 setSettings,
                             )
                         }
@@ -259,7 +294,7 @@ fun LibertyDashboard(
                             SettingGroup(
                                 "Touch preferences",
                                 state,
-                                listOf("touchLock", "touchTone"),
+                                touchPreferences,
                                 setSettings,
                             )
                         }
@@ -270,7 +305,6 @@ fun LibertyDashboard(
                                     text = "Reset gestures",
                                     onClick = { confirmReset = true },
                                     modifier = Modifier.fillMaxWidth(),
-                                    destructive = true,
                                 )
                                 if (confirmReset) {
                                     StudioAlertDialog(
@@ -302,12 +336,12 @@ fun LibertyDashboard(
                     }
 
                     StudioPage.Device -> {
-                        item { PageHeading("Device", "Fit, power, protection and diagnostics.") }
+                        item { PageHeading("Device") }
                         item {
                             SettingGroup(
                                 "Wear and power",
                                 state,
-                                listOf("autoPlayPause", "wearingTone", "lowBatteryPrompt", "autoPowerOff"),
+                                wearAndPower,
                                 setSettings,
                             )
                         }
@@ -315,7 +349,7 @@ fun LibertyDashboard(
                             SettingGroup(
                                 "Volume protection",
                                 state,
-                                listOf("limitHighVolume", "limitHighVolumeDbLimit", "limitHighVolumeRefreshRate"),
+                                volumeProtection,
                                 setSettings,
                             )
                         }
@@ -330,20 +364,10 @@ fun LibertyDashboard(
                                 }
                             }
                         }
-                        item {
-                            StudioButton(
-                                text = if (showAdvanced) "Hide all settings" else "Advanced / all settings",
-                                onClick = { showAdvanced = !showAdvanced },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        if (showAdvanced) {
-                            item {
-                                StudioCard(spacing = 2.dp) {
-                                    screens.forEachIndexed { index, screen ->
-                                        if (index > 0) HorizontalDivider()
-                                        SettingsLink(screen) { onNavigation(screen.baseRoute) }
-                                    }
+                        item(key = "allSettings") {
+                            StudioCard(spacing = 2.dp) {
+                                SettingsLink(Screen.AdvancedSettings.screenInfo) {
+                                    onNavigation(Screen.AdvancedSettings)
                                 }
                             }
                         }
@@ -351,7 +375,14 @@ fun LibertyDashboard(
                 }
             }
         }
-        GraphiteBottomBar(page) { pageName = it.name }
+        if (page == StudioPage.Sound) {
+            EqualizerActions(eqDraft, hasEqEdits) { values ->
+                setSettings(listOf("volumeAdjustments" to values.toValue()))
+            }
+        }
+        StudioTabBar(StudioPage.entries, page, label = { it.label }, icon = { it.icon }) {
+            pageName = it.name
+        }
     }
 }
 
@@ -369,47 +400,9 @@ private fun PageHeading(title: String, subtitle: String? = null) {
 }
 
 @Composable
-private fun GraphiteBottomBar(selected: StudioPage, onSelect: (StudioPage) -> Unit) {
-    val c = MaterialTheme.colorScheme
-    Surface(color = c.background) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp)
-                .clip(MaterialTheme.shapes.extraLarge)
-                .background(c.surfaceContainerHigh)
-                .padding(5.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            StudioPage.entries.forEach { page ->
-                val on = page == selected
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 58.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(if (on) c.primary else androidx.compose.ui.graphics.Color.Transparent)
-                        .testTag("studioTab:${page.label}")
-                        .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(page) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    val tint = if (on) {
-                        com.oppzippy.openscq30.ui.theme.studioPrimaryInk(c.primary, c.onPrimary)
-                    } else {
-                        c.onSurfaceVariant
-                    }
-                    Icon(painterResource(page.icon), null, Modifier.size(20.dp), tint = tint)
-                    Text(page.label, style = MaterialTheme.typography.labelSmall, color = tint)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun GraphiteShortcut(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     icon: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -419,29 +412,24 @@ private fun GraphiteShortcut(
         modifier.clip(MaterialTheme.shapes.large)
             .background(c.surfaceContainerLow)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(24.dp), tint = c.onSurface)
-            Text("↗", style = MaterialTheme.typography.titleLarge, color = c.onSurfaceVariant)
-        }
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = c.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
         }
     }
 }
 
-private fun currentEqLabel(state: Map<String, Setting>): String {
+private fun currentEqLabel(state: Map<String, Setting>): String? {
     val preset = state["presetEqualizerProfile"] as? Setting.PresetEqualizerProfileSelect
     val custom = state["customEqualizerProfile"] as? Setting.ModifiableSelectSetting
     val index = preset?.select?.options?.indexOf(preset.value) ?: -1
-    return preset?.select?.localizedOptions?.getOrNull(index) ?: custom?.value ?: "Custom"
+    return preset?.select?.localizedOptions?.getOrNull(index) ?: custom?.value
 }
 
 @Composable
@@ -451,97 +439,61 @@ private fun StudioHero(state: Map<String, Setting>, demoSession: Boolean?) {
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
             .background(c.surfaceContainerLow)
             .padding(horizontal = 22.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("LIBERTY / STUDIO", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                Text("Liberty 4 NC", style = MaterialTheme.typography.headlineLarge)
-                Text("A3947", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
-            }
-            Box(
-                Modifier.clip(CircleShape).background(c.surfaceContainerHighest)
-                    .padding(horizontal = 13.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    when (demoSession) {
-                        true -> "Demo mode"
-                        false -> "Connected"
-                        null -> "Session"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = c.onSurface,
-                )
-            }
+        if (demoSession == false) {
+            Text("Connected", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
         }
-        LibertyArtwork(Modifier.fillMaxWidth().height(154.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Liberty 4 NC", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        LibertyArtwork(Modifier.fillMaxWidth().height(128.dp))
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             BatteryTile(
-                "L",
+                "Left",
                 state["batteryLevelLeft"],
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
                 charging = (state["isChargingLeft"] as? Setting.InformationSetting)?.value == "Yes",
             )
-            BatteryTile("Case", state["caseBatteryLevel"], Modifier.weight(1f))
+            BatteryTile("Case", state["caseBatteryLevel"], Modifier.weight(1f).fillMaxHeight())
             BatteryTile(
-                "R",
+                "Right",
                 state["batteryLevelRight"],
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
                 charging = (state["isChargingRight"] as? Setting.InformationSetting)?.value == "Yes",
-            )
-        }
-        val missingBattery = listOf("batteryLevelLeft", "batteryLevelRight", "caseBatteryLevel").any {
-            batteryFraction((state[it] as? Setting.InformationSetting)?.value) == null
-        }
-        if (missingBattery) {
-            Text(
-                "Battery telemetry unavailable",
-                style = MaterialTheme.typography.bodySmall,
-                color = c.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun NoisePanel(state: Map<String, Setting>, onWrite: (String, Value) -> Unit, onDetails: (() -> Unit)?) {
-    val mode = state["ambientSoundMode"] as? Setting.SelectSetting
-    if (mode == null && onDetails == null) return
+private fun NoisePanel(state: Map<String, Setting>, onWrite: (String, Value) -> Unit) {
+    val mode = state["ambientSoundMode"] as? Setting.SelectSetting ?: return
     StudioCard {
-        SectionHeader("Noise control", onDetails)
-        mode?.let {
-            val (modeTitle, modeSubtitle) = when (it.value) {
-                "NoiseCanceling" -> "Noise cancellation" to "Reduce outside sound."
-                "Transparency" -> "Aware" to "Let the world back in."
-                "Normal" -> "Off" to "No active noise processing."
-                else -> "Noise control" to "Choose how much of your surroundings you hear."
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(modeTitle, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    modeSubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            AmbientModeSelector(it) { option -> onWrite("ambientSoundMode", option.toValue()) }
-            if (it.value == "NoiseCanceling") {
-                (state["noiseCancelingMode"] as? Setting.SelectSetting)?.let { anc ->
-                    ChoiceChips(anc) { option -> onWrite("noiseCancelingMode", option.toValue()) }
-                    if (anc.value == "Manual") {
+        SectionHeader("Noise control")
+        AmbientModeSelector(mode) { option -> onWrite("ambientSoundMode", option.toValue()) }
+        if (mode.value == "NoiseCanceling") {
+            (state["noiseCancelingMode"] as? Setting.SelectSetting)?.let { anc ->
+                ChoiceChips(anc) { option -> onWrite("noiseCancelingMode", option.toValue()) }
+                when (anc.value) {
+                    "Manual" -> {
                         (state["manualNoiseCanceling"] as? Setting.I32RangeSetting)?.let { range ->
                             IntensitySlider(range) { value -> onWrite("manualNoiseCanceling", value.toValue()) }
                         }
-                    } else if (anc.value == "Transportation") {
+                    }
+
+                    "Transportation" -> {
                         (state["transportationMode"] as? Setting.SelectSetting)?.let { transport ->
                             Text("Travel mode", style = MaterialTheme.typography.labelLarge)
-                            ChoiceChips(transport) { option -> onWrite("transportationMode", option.toValue()) }
+                            TransportationModeSelector(transport) { option ->
+                                onWrite("transportationMode", option.toValue())
+                            }
                         }
-                    } else if (anc.value == "Adaptive") {
+                    }
+
+                    "Adaptive" -> {
                         (state["adaptiveNoiseCanceling"] as? Setting.InformationSetting)?.let { value ->
                             Text("Adaptive level: ${value.translatedValue}")
                         }
@@ -553,10 +505,10 @@ private fun NoisePanel(state: Map<String, Setting>, onWrite: (String, Value) -> 
                     }
                 }
             }
-            if (it.value == "Transparency") {
-                (state["transparencyMode"] as? Setting.SelectSetting)?.let { transparency ->
-                    ChoiceChips(transparency) { option -> onWrite("transparencyMode", option.toValue()) }
-                }
+        }
+        if (mode.value == "Transparency") {
+            (state["transparencyMode"] as? Setting.SelectSetting)?.let { transparency ->
+                ChoiceChips(transparency) { option -> onWrite("transparencyMode", option.toValue()) }
             }
         }
         (state["windNoiseSuppression"] as? Setting.ToggleSetting)?.let {
@@ -566,68 +518,50 @@ private fun NoisePanel(state: Map<String, Setting>, onWrite: (String, Value) -> 
 }
 
 @Composable
-private fun EqSummary(state: Map<String, Setting>) {
-    val preset = state["presetEqualizerProfile"] as? Setting.PresetEqualizerProfileSelect
-    val custom = state["customEqualizerProfile"] as? Setting.ModifiableSelectSetting
-    val eq = state["volumeAdjustments"] as? Setting.EqualizerSetting
-    val index = preset?.let { it.select.options.indexOf(it.value) } ?: -1
-    val label = preset?.select?.localizedOptions?.getOrNull(index) ?: custom?.value ?: "Custom equalizer"
-    Text(label, style = MaterialTheme.typography.titleMedium)
-    val presetValues = preset?.presets?.getOrNull(index)
-    val meta = if (presetValues != null) preset?.equalizer else eq?.setting
-    val values = presetValues ?: eq?.value
-    if (meta != null && values != null && values.size > 1 && values.size == meta.bandHz.size && meta.max > meta.min) {
-        ReadOnlyEqualizer(
-            modifier = Modifier.fillMaxWidth().height(96.dp),
-            color = MaterialTheme.colorScheme.primary,
-            bands = meta.bandHz,
-            values = values,
-            minValue = meta.min,
-            maxValue = meta.max,
-            fractionDigits = meta.fractionDigits,
+private fun EqualizerPresetRow(setting: Setting?, hasEdits: State<Boolean>, onSelect: (String) -> Unit) {
+    PresetPicker(setting, enabled = !hasEdits.value, onSelect = onSelect)
+}
+
+@Composable
+private fun CustomEqualizerProfileRow(
+    setting: Setting.ModifiableSelectSetting,
+    hasEdits: State<Boolean>,
+    setSettings: (List<Pair<String, Value>>) -> Unit,
+) {
+    if (hasEdits.value) {
+        Text(
+            "Apply or discard your curve before managing saved profiles.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        Text("Equalizer data unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        StudioSettingRow("customEqualizerProfile", setting) { id, value ->
+            setSettings(listOf(id to value))
+        }
     }
 }
 
 @Composable
 private fun HardwareEqEditor(
     setting: Setting.EqualizerSetting?,
-    draft: List<Short>,
-    selected: Int,
-    onDraftChange: (List<Short>) -> Unit,
-    onBandChange: (Int) -> Unit,
-    onApply: (List<Short>) -> Unit,
+    draft: MutableState<ShortArray?>,
+    selectedBand: MutableIntState,
 ) {
-    if (setting == null || setting.readOnly || setting.value.size < 2) {
+    if (setting == null) {
         Text("Custom EQ is unavailable. Connect both earbuds to edit.")
         return
     }
     val meta = setting.setting
-    if (meta.bandHz.size != setting.value.size || meta.max <= meta.min) return
-    if (draft.size != meta.bandHz.size || selected !in draft.indices) return
-    val changed = draft != setting.value
+    val values = draft.value?.let { edits -> remember(edits) { edits.asList() } } ?: setting.value
+    val selected = selectedBand.intValue.coerceIn(values.indices)
     val divisor = 10f.pow(meta.fractionDigits.toInt())
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text("Custom curve", style = MaterialTheme.typography.titleMedium)
-        if (changed) Text("Unsaved", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Text(
-        "Choose a frequency band, then adjust its gain.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Text("Custom curve", style = MaterialTheme.typography.titleMedium)
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BoxWithConstraints(Modifier.height(100.dp).width(50.dp)) {
+        BoxWithConstraints(Modifier.height(80.dp).width(46.dp)) {
             Text(
                 "${meta.max / divisor}",
                 Modifier.align(Alignment.TopEnd),
@@ -650,10 +584,10 @@ private fun HardwareEqEditor(
             )
         }
         ReadOnlyEqualizer(
-            modifier = Modifier.weight(1f).height(100.dp),
+            modifier = Modifier.weight(1f).height(80.dp),
             color = MaterialTheme.colorScheme.primary,
             bands = meta.bandHz,
-            values = draft,
+            values = values,
             minValue = meta.min,
             maxValue = meta.max,
             fractionDigits = meta.fractionDigits,
@@ -665,57 +599,25 @@ private fun HardwareEqEditor(
         Text("Gain (dB)", style = MaterialTheme.typography.labelSmall)
         Text("${meta.bandHz.last()} Hz", style = MaterialTheme.typography.labelSmall)
     }
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        meta.bandHz.indices.forEach { index ->
-            val isSelected = index == selected
-            val hz = meta.bandHz[index]
-            Box(
-                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                    )
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.RadioButton,
-                        onClick = { if (!isSelected) onBandChange(index) },
-                    )
-                    .padding(horizontal = 15.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k",
-                    color = if (isSelected) {
-                        com.oppzippy.openscq30.ui.theme.studioPrimaryInk(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
-    }
+    EqBandPicker(meta, values, selected) { selectedBand.intValue = it }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("${meta.bandHz[selected]} Hz")
         Text(
-            "${draft[selected] / divisor} dB",
+            "${values[selected] / divisor} dB",
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
         )
     }
+    fun storeEdits(edits: ShortArray) {
+        draft.value = edits.takeUnless { curve -> curve.indices.all { curve[it] == setting.value[it] } }
+    }
     fun setGain(value: Int) {
         val next = value.coerceIn(meta.min.toInt(), meta.max.toInt()).toShort()
-        if (next != draft[selected]) {
-            onDraftChange(draft.mapIndexed { index, old -> if (index == selected) next else old })
+        val edits = draft.value
+        if (next != (edits?.get(selected) ?: setting.value[selected])) {
+            val updated = edits?.copyOf() ?: setting.value.toShortArray()
+            updated[selected] = next
+            storeEdits(updated)
         }
     }
     Row(
@@ -725,50 +627,128 @@ private fun HardwareEqEditor(
     ) {
         StudioButton(
             "−",
-            { setGain(draft[selected].toInt() - 1) },
-            enabled = draft[selected] > meta.min,
+            { setGain(values[selected].toInt() - 1) },
+            enabled = values[selected] > meta.min,
         )
         StudioSlider(
             modifier = Modifier.weight(1f).testTag("studioEqGain"),
-            value = draft[selected].toFloat(),
+            value = values[selected].toFloat(),
             onValueChange = { setGain(it.roundToInt()) },
             valueRange = meta.min.toFloat()..meta.max.toFloat(),
-            steps = (meta.max - meta.min - 1).coerceAtLeast(0),
             origin = 0f,
         )
         StudioButton(
             "+",
-            { setGain(draft[selected].toInt() + 1) },
-            enabled = draft[selected] < meta.max,
+            { setGain(values[selected].toInt() + 1) },
+            enabled = values[selected] < meta.max,
         )
     }
-    if (meta.min <= 0 && meta.max >= 0) {
+    if (meta.min <= 0 && meta.max >= 0 && values.any { it != 0.toShort() }) {
         StudioButton(
-            "Reset curve",
-            { onDraftChange(List(draft.size) { 0.toShort() }) },
+            "Flatten curve",
+            { storeEdits(ShortArray(values.size)) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = draft.any { it != 0.toShort() },
         )
     }
-    Text(
-        "Applying custom EQ may turn off HearID. Changes are sent only when you apply.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StudioButton(
-            text = "Discard",
-            onClick = { onDraftChange(setting.value) },
-            enabled = changed,
-            modifier = Modifier.weight(1f),
+}
+
+@Composable
+private fun EqualizerActions(
+    draft: MutableState<ShortArray?>,
+    hasEdits: State<Boolean>,
+    onApply: (List<Short>) -> Unit,
+) {
+    if (!hasEdits.value) return
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            "Unsaved EQ · Applying may turn off HearID",
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
         )
-        StudioButton(
-            text = "Apply EQ",
-            onClick = { onApply(draft) },
-            enabled = changed,
-            modifier = Modifier.weight(1f),
-            primary = true,
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioButton("Discard", { draft.value = null }, Modifier.weight(1f))
+            StudioButton(
+                "Apply EQ",
+                { draft.value?.let { onApply(it.asList()) } },
+                Modifier.weight(1f),
+                primary = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EqBandPicker(equalizer: Equalizer, draft: List<Short>, selected: Int, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val span = (equalizer.max - equalizer.min).toFloat()
+    val origin = ((0f - equalizer.min) / span).coerceIn(0f, 1f)
+    val divisor = 10f.pow(equalizer.fractionDigits.toInt())
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = minOf(
+            draft.size,
+            when {
+                maxWidth >= 420.dp && fontScale <= 1.15f -> 8
+                maxWidth >= 242.dp && fontScale <= 1.3f -> 4
+                else -> 2
+            },
         )
+        val rows = remember(draft.size, columns) { draft.indices.chunked(columns) }
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    row.forEach { index ->
+                        val hz = equalizer.bandHz[index]
+                        val value = draft[index]
+                        val active = index == selected
+                        val ink = if (active) studioPrimaryInk(colors.primary, colors.onPrimary) else colors.onSurface
+                        val description = "${stringResource(R.string.hz, hz.toInt())}, ${value / divisor} dB"
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(if (active) colors.primary else colors.surfaceContainerHigh)
+                                .selectable(active, role = Role.RadioButton) { if (!active) onSelect(index) }
+                                .semantics { contentDescription = description }
+                                .padding(vertical = 5.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                        ) {
+                            Canvas(Modifier.width(20.dp).height(18.dp)) {
+                                val x = size.width / 2f
+                                val inset = 3.dp.toPx()
+                                val range = size.height - 2f * inset
+                                val fraction = ((value - equalizer.min) / span).coerceIn(0f, 1f)
+                                val point = Offset(x, inset + (1f - fraction) * range)
+                                val zero = Offset(x, inset + (1f - origin) * range)
+                                drawLine(
+                                    ink.copy(alpha = 0.24f),
+                                    Offset(x, inset),
+                                    Offset(x, size.height - inset),
+                                    4.dp.toPx(),
+                                    StrokeCap.Round,
+                                )
+                                drawLine(ink, zero, point, 3.dp.toPx(), StrokeCap.Round)
+                                drawCircle(ink, 3.dp.toPx(), point)
+                            }
+                            Text(
+                                if (hz < 1000u) "$hz" else "${hz.toFloat() / 1000f}k",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ink,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
     }
 }
 
@@ -785,7 +765,7 @@ private fun SettingGroup(
         SectionHeader(title)
         if (ids.contains("limitHighVolume") && (state["limitHighVolume"] as? Setting.ToggleSetting)?.value == false) {
             Text(
-                "Protection is off. Changes below configure the limit but do not enable it.",
+                "The limit takes effect when protection is on.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -821,14 +801,14 @@ private fun StudioCard(spacing: Dp = 14.dp, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(title: String, action: (() -> Unit)? = null) {
+private fun SectionHeader(title: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
             Modifier.weight(1f),
             style = MaterialTheme.typography.titleLarge,
         )
-        if (action != null) TextButton(onClick = action) { Text("Details") }
+        if (action != null && actionLabel != null) TextButton(onClick = action) { Text(actionLabel) }
     }
 }
 
@@ -844,10 +824,11 @@ internal fun batteryFraction(raw: String?): Float? {
 private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, charging: Boolean = false) {
     val raw = (setting as? Setting.InformationSetting)?.value
     val fraction = remember(raw) { batteryFraction(raw) }
+    val percentage = fraction?.let { (it * 100).roundToInt() }
     val c = MaterialTheme.colorScheme
     Column(
         modifier.clip(RoundedCornerShape(20.dp)).background(c.surfaceContainerHigh)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
@@ -866,7 +847,11 @@ private fun BatteryTile(label: String, setting: Setting?, modifier: Modifier, ch
             }
         }
         Text(
-            if (fraction != null) raw ?: "—" else "—",
+            percentage?.let { "≈$it%" } ?: "—",
+            modifier = Modifier.semantics {
+                contentDescription = percentage?.let { "$label battery approximately $it percent" }
+                    ?: "$label battery level unavailable"
+            },
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
         )
@@ -881,7 +866,14 @@ private fun ChoiceChips(setting: Setting.SelectSetting, onSelect: (String) -> Un
         StudioSegmented(
             options = choices,
             selected = choices.firstOrNull { it.first == setting.value },
-            label = { if (it.first == "Transportation") "Travel" else it.second },
+            label = { (value, label) ->
+                when (value) {
+                    "Transportation" -> "Travel"
+                    "FullyTransparent" -> "Full ambient"
+                    "VocalMode" -> "Voice"
+                    else -> label
+                }
+            },
             onSelect = { onSelect(it.first) },
         )
     } else {
@@ -889,7 +881,7 @@ private fun ChoiceChips(setting: Setting.SelectSetting, onSelect: (String) -> Un
             StudioSegmented(
                 options = group,
                 selected = group.firstOrNull { it.first == setting.value },
-                label = { if (it.first == "Transportation") "Travel" else it.second },
+                label = { it.second },
                 onSelect = { onSelect(it.first) },
             )
         }
@@ -903,7 +895,7 @@ private fun IntensitySlider(setting: Setting.I32RangeSetting, onChange: (Int) ->
     if (range.start == 1 && range.end == 5 && range.step == 1) {
         Text("Manual intensity", style = MaterialTheme.typography.labelLarge)
         if (setting.value !in 1..5) {
-            Text("No valid level reported", style = MaterialTheme.typography.bodySmall)
+            Text("Choose a level to set manual ANC.", style = MaterialTheme.typography.bodySmall)
         }
         StudioSegmented((1..5).toList(), setting.value, { it.toString() }, onChange)
         return

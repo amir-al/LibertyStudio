@@ -64,6 +64,7 @@ jobs:
             case "$path" in
               "$ui"/OpenSCQ30Root.kt|\
               "$ui"/devicesettings/DeviceSettingsScreen.kt|\
+              "$ui"/devicesettings/Screen.kt|\
               "$ui"/devicesettings/screens/LibertyDashboard.kt|\
               "$ui"/devicesettings/screens/LibertyEqGraph.kt|\
               "$ui"/devicesettings/screens/LibertyChoiceControls.kt|\
@@ -192,6 +193,28 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run Studio UI smoke tests on Android emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          GRAPHITE_UI_TEST_SCRIPT: |
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            adb shell mkdir -p /data/local/tmp/graphite-screenshots
+            adb shell settings put secure anr_show_background 0
+            ./gradlew connectedX86_64DebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
+            mkdir -p graphite-component-reports
+            cp -R app/build/reports/androidTests app/build/outputs/androidTest-results graphite-component-reports/
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            ./gradlew connectedX86_64DebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.GraphiteVisualCaptureTest
+            mkdir -p graphite-screenshots
+            for theme in dark light; do
+              for screen in settings welcome home sound controls device; do
+                name="graphite-${theme}-${screen}"
+                output="graphite-screenshots/${name}-api-${{ matrix.api }}.png"
+                adb pull "/data/local/tmp/graphite-screenshots/${name}.png" "$output"
+                file -b "$output" | grep -q '^PNG image data, 1080 x 2340,'
+              done
+            done
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -199,16 +222,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           working-directory: android
-          script: |
-            adb shell wm size 1080x2340
-            adb shell wm density 440
-            ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
-            ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.GraphiteVisualCaptureTest
-            mkdir -p graphite-screenshots
-            for screen in welcome home sound controls device; do
-              adb exec-out run-as io.github.amir_al.libertystudio.debug cat "files/graphite-${screen}.png" > "graphite-screenshots/graphite-${screen}-api-${{ matrix.api }}.png"
-              test -s "graphite-screenshots/graphite-${screen}-api-${{ matrix.api }}.png"
-            done
+          script: bash -euo pipefail -c "$GRAPHITE_UI_TEST_SCRIPT"
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -217,5 +231,6 @@ jobs:
           path: |
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
+            android/graphite-component-reports/
             android/graphite-screenshots/
           if-no-files-found: warn

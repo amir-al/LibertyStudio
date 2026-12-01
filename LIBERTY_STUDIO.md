@@ -146,3 +146,9 @@ This revision deepens Graphite after the initial foundation. The palette is neut
 Nothing X and Samsung Galaxy Wearable are aesthetic/usability benchmarks only. No proprietary source, artwork, fonts or assets are copied. Direct code and artwork reuse remains limited to the already documented GPL-compatible PairFree material. OpenSCQ30 Rust, Bluetooth, UniFFI, Android services, persistence and device-setting dispatch remain unchanged.
 
 Visual validation now captures five rendered screens (welcome, Home, Sound, Controls and Device) on both API 30 and API 35 at the representative 1080 x 2340 / 440 dpi emulator configuration. These screenshots are CI artifacts for manual visual review; they are not golden-image assertions yet. Version: 0.6.0-dev.2 (1042).
+
+## v0.6.0-dev.3 — Graphite Edition
+
+The connected and welcome screens use shaded Liberty-family artwork, and Home shows approximate battery percentages derived from reported steps. Listening modes and transport options use selectable tiles that stack at narrow widths. The EQ band meters select a frequency, while the native slider edits its draft gain and Apply sends it to the device.
+
+The Android emulator fixture renders the production Settings, welcome, Home, Sound, Controls and Device screens in both themes with controlled demo data. Version: 0.6.0-dev.3 (1043).

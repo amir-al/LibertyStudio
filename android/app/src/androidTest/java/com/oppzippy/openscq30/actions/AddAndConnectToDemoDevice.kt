@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,9 @@ fun <Rule : TestRule, A : ComponentActivity> addAndConnectToDemoDevice(
     modelName: String,
 ) {
     addDemoDevice(composeRule, modelName)
+    composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.onAllNodesWithTag("studioDeviceList").fetchSemanticsNodes().isNotEmpty()
+    }
     val list = composeRule.onNodeWithTag("studioDeviceList")
     if (modelName != translateDeviceModel("SoundcoreA3947")) {
         list.performScrollToNode(hasText("Show other saved devices"))
@@ -40,6 +44,14 @@ fun <Rule : TestRule, A : ComponentActivity> addDemoDevice(
         composeRule.onNodeWithTag("modelList").performScrollToNode(hasText(modelName))
         composeRule.onNodeWithText(modelName).performClick()
     }
-    composeRule.onNodeWithText(composeRule.activity.getString(R.string.demo_mode)).performClick()
-    composeRule.onNodeWithText(modelName).performClick()
+    val pairingList = composeRule.onNodeWithTag("studioPairingList")
+    val demoToggle = composeRule.activity.getString(R.string.demo_mode)
+    pairingList.performScrollToNode(hasText(demoToggle))
+    composeRule.onNodeWithText(demoToggle).performClick()
+    val device = "studioDiscovered:$modelName"
+    composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.onAllNodesWithTag(device).fetchSemanticsNodes().isNotEmpty()
+    }
+    pairingList.performScrollToNode(hasTestTag(device))
+    composeRule.onNodeWithTag(device).performClick()
 }
