@@ -5,15 +5,14 @@ package com.oppzippy.openscq30.ui.deviceselection
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,6 +28,7 @@ import com.oppzippy.openscq30.lib.wrapper.ConnectionDescriptor
 import com.oppzippy.openscq30.lib.wrapper.PairedDevice
 import com.oppzippy.openscq30.ui.deviceselection.screens.AppInfoScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.DeviceListingScreen
+import com.oppzippy.openscq30.ui.deviceselection.screens.LIBERTY_MODEL
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectDeviceForPairingScreen
 import com.oppzippy.openscq30.ui.deviceselection.screens.SelectModelForPairingScreen
 import com.oppzippy.openscq30.ui.settings.SettingsPage
@@ -80,18 +80,10 @@ private fun DeviceSelectionContent(
         NavHost(
             navController = navController,
             startDestination = Screen.Connect,
-            enterTransition = {
-                slideInHorizontally { width -> width / 2 } + fadeIn()
-            },
-            exitTransition = {
-                slideOutHorizontally { width -> -width / 2 } + fadeOut()
-            },
-            popEnterTransition = {
-                slideInHorizontally { width -> -width / 2 } + fadeIn()
-            },
-            popExitTransition = {
-                slideOutHorizontally { width -> width / 2 } + fadeOut()
-            },
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
         ) {
             composable<Screen.Connect> {
                 val activity = LocalActivity.current!!
@@ -100,7 +92,8 @@ private fun DeviceSelectionContent(
                     devices = viewModel.pairedDevices.collectAsState().value,
                     onDeviceClick = { onDeviceSelected(it) },
                     onUnpair = { viewModel.unpair(activity, it) },
-                    onAddDeviceClick = { navController.navigate(Screen.SelectModelForPairing) },
+                    onAddDeviceClick = { navController.navigate(Screen.SelectDeviceForPairing(LIBERTY_MODEL)) },
+                    onOtherModelsClick = { navController.navigate(Screen.SelectModelForPairing) },
                     onRefreshClick = { viewModel.refreshPairedDevices() },
                     onSettingsClick = { navController.navigate(Screen.Settings) },
                     onInfoClick = { navController.navigate(Screen.Info) },
@@ -113,7 +106,8 @@ private fun DeviceSelectionContent(
 
                 var isDemoMode by remember { mutableStateOf(false) }
                 val devices = remember { mutableStateOf<List<ConnectionDescriptor>?>(null) }
-                LaunchedEffect(screen.model, isDemoMode) {
+                var refresh by remember { mutableIntStateOf(0) }
+                LaunchedEffect(screen.model, isDemoMode, refresh) {
                     devices.value = viewModel.listDevices(screen.model, isDemoMode)
                 }
 
@@ -122,7 +116,12 @@ private fun DeviceSelectionContent(
                     model = screen.model,
                     isDemoMode = isDemoMode,
                     devices = devicesValue,
-                    onDemoModeChange = { isDemoMode = it },
+                    onDemoModeChange = {
+                        if (isDemoMode != it) {
+                            devices.value = null
+                            isDemoMode = it
+                        }
+                    },
                     onDescriptorSelected = {
                         viewModel.pair(
                             activity = activity,
@@ -137,6 +136,10 @@ private fun DeviceSelectionContent(
                         )
                     },
                     onBackClick = { navController.popBackStack() },
+                    onRetry = {
+                        devices.value = null
+                        refresh++
+                    },
                 )
             }
 
@@ -144,6 +147,7 @@ private fun DeviceSelectionContent(
                 SelectModelForPairingScreen(
                     onModelSelected = { navController.navigate(Screen.SelectDeviceForPairing(it)) },
                     onBackClick = { navController.popBackStack() },
+                    legacyOnly = true,
                 )
             }
 

@@ -6,9 +6,10 @@ import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,19 +20,27 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.oppzippy.openscq30.BuildConfig
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,9 +48,8 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(text = stringResource(id = R.string.info))
-                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text("About", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -58,14 +66,52 @@ fun AppInfoScreen(onBackClick: () -> Unit) {
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxWidth()
-                    .padding(20.dp, 20.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
                 ) {
-                    ProvideTextStyle(MaterialTheme.typography.bodyLarge) {
-                        HtmlText(stringResource(R.string.source_code))
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        Text("Liberty Studio", style = MaterialTheme.typography.headlineLarge)
+                        Text(
+                            "Version ${BuildConfig.VERSION_NAME} · A3947",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "A private, local controller focused on Liberty 4 NC.",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    StudioPanel {
+                        Text("Open source", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Bluetooth and hardware infrastructure from OpenSCQ30. Graphite presentation adapts ideas and GPL components from PairFree.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                            HtmlText("""<a href="https://github.com/amir-al/LibertyStudio">Liberty Studio source</a>""")
+                            HtmlText("""<a href="https://github.com/Oppzippy/OpenSCQ30">OpenSCQ30</a>""")
+                            HtmlText("""<a href="https://github.com/Omega-Destroyer/PairFree">PairFree</a>""")
+                        }
+                    }
+                    var showLegal by remember { mutableStateOf(false) }
+                    StudioPanel(Modifier.padding(top = 14.dp)) {
+                        StudioButton(
+                            if (showLegal) "Hide licenses and upstream notices" else "Licenses and upstream notices",
+                            { showLegal = !showLegal },
+                            Modifier.fillMaxWidth(),
+                        )
+                        if (showLegal) {
+                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                                HtmlText(stringResource(R.string.source_code))
+                            }
+                        }
                     }
                 }
             }
@@ -78,6 +124,7 @@ private fun HtmlText(text: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val customLinkifyTextView = remember { TextView(context) }
 
+    val linkColor = MaterialTheme.colorScheme.primary.toArgb()
     val font = LocalTextStyle.current
     val color = LocalContentColor.current.convert(ColorSpaces.Srgb)
     val alpha = (color.alpha * 255).toInt()
@@ -88,6 +135,7 @@ private fun HtmlText(text: String, modifier: Modifier = Modifier) {
     AndroidView(modifier = modifier, factory = { customLinkifyTextView }) { textView ->
         textView.textSize = font.fontSize.value
         textView.setTextColor((alpha shl 24) or (red shl 16) or (green shl 8) or blue)
+        textView.setLinkTextColor(linkColor)
         val html = Html.fromHtml(text, Html.FROM_HTML_MODE_COMPACT)
         textView.text = html
         textView.movementMethod = LinkMovementMethod.getInstance()

@@ -3,11 +3,12 @@ package com.oppzippy.openscq30.ui.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,8 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.theme.ThemeType
-import com.oppzippy.openscq30.ui.utils.LabeledSwitch
 import com.oppzippy.openscq30.ui.utils.Select
 
 @Composable
@@ -52,48 +55,68 @@ private fun Settings(
     onCopyLogsUnfiltered: () -> Unit,
 ) {
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        LabeledSwitch(
-            label = stringResource(R.string.auto_connect),
-            isChecked = autoConnect,
-            onCheckedChange = { onAutoConnectChange(it) },
-        )
-
-        val themes = listOf(
-            null to stringResource(R.string.system_theme),
-            ThemeType.Light to stringResource(R.string.light),
-            ThemeType.Dark to stringResource(R.string.dark),
-        )
-        Select(
-            name = stringResource(R.string.theme),
-            options = themes.map { (_, themeName) -> themeName },
-            onSelect = { onThemeChange(themes[it].first) },
-            selectedIndex = themes.indexOfFirst { it.first == theme },
-        )
-
-        // Android 12+ is required for Material You dynamic color. The setting will have no effect otherwise.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            LabeledSwitch(
-                label = stringResource(R.string.dynamic_color),
-                isChecked = dynamicColorEnabled,
-                onCheckedChange = { onDynamicColorChange(it) },
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Preferences", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Connection and appearance.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        StudioPanel(spacing = 6.dp) {
+            StudioSwitchRow(
+                title = stringResource(R.string.auto_connect),
+                on = autoConnect,
+                onChange = onAutoConnectChange,
+            )
 
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { onCopyLogs() },
-            content = { Text(stringResource(R.string.copy_logs_to_clipboard)) },
-        )
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { onCopyLogsUnfiltered() },
-            content = { Text(stringResource(R.string.copy_logs_to_clipboard_unfiltered)) },
-        )
+            val themes = listOf(
+                null to stringResource(R.string.system_theme),
+                ThemeType.Light to stringResource(R.string.light),
+                ThemeType.Dark to stringResource(R.string.dark),
+            )
+            Select(
+                name = stringResource(R.string.theme),
+                options = themes.map { (_, themeName) -> themeName },
+                onSelect = { onThemeChange(themes[it].first) },
+                selectedIndex = themes.indexOfFirst { it.first == theme },
+            )
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                StudioSwitchRow(
+                    title = stringResource(R.string.dynamic_color),
+                    on = dynamicColorEnabled,
+                    onChange = onDynamicColorChange,
+                )
+                Text(
+                    "Graphite keeps its monochrome palette. This preference only affects legacy surfaces.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Diagnostics", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Copy logs when reporting a problem. Unfiltered logs may include device details.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioButton(
+                text = stringResource(R.string.copy_logs_to_clipboard),
+                modifier = Modifier.weight(1f),
+                onClick = onCopyLogs,
+            )
+            StudioButton(
+                text = stringResource(R.string.copy_logs_to_clipboard_unfiltered),
+                modifier = Modifier.weight(1f),
+                onClick = onCopyLogsUnfiltered,
+            )
+        }
     }
 }
 

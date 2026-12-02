@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,10 +22,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioSlider
 import com.oppzippy.openscq30.ui.utils.throttledState
 import java.math.BigDecimal
 import kotlin.math.pow
@@ -42,7 +42,7 @@ fun Equalizer(
     fractionDigits: Short,
     onValueChange: (index: Int, value: Short) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         bands.zip(values).forEachIndexed { index, (hz, value) ->
             EqualizerRow(
                 hz = hz,
@@ -75,19 +75,25 @@ private fun EqualizerRow(
         onValueChange = { onValueChange(it) },
     )
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (hz < 1000u) {
-            Text(stringResource(R.string.hz, hz.toInt()))
+            Text(
+                stringResource(R.string.hz, hz.toInt()),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         } else {
             Text(
                 stringResource(
                     R.string.khz,
                     BigDecimal(hz.toInt()).divide(BigDecimal(1000)).toString(),
                 ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EqualizerSlider(
@@ -99,7 +105,7 @@ private fun EqualizerRow(
                 onValueChange = setDisplayedValue,
             )
             EqualizerTextInput(
-                modifier = Modifier.width(56.dp),
+                modifier = Modifier.width(72.dp),
                 hz = hz,
                 value = displayedValue,
                 minValue = minValue,
@@ -133,11 +139,12 @@ private fun EqualizerTextInput(
     BasicTextField(
         modifier = modifier
             .testTag("equalizerInput$hz")
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(5.dp)
-            .clip(RoundedCornerShape(2.dp)),
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
         textStyle = MaterialTheme.typography.bodyMedium.copy(
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -166,7 +173,7 @@ private fun EqualizerSlider(
     onValueChange: (Short) -> Unit,
 ) {
     val divisor = 10f.pow(fractionDigits.toInt())
-    Slider(
+    StudioSlider(
         modifier = modifier.testTag("equalizerSlider"),
         value = value.toFloat() / divisor,
         onValueChange = {
@@ -174,7 +181,8 @@ private fun EqualizerSlider(
         },
         valueRange = (minValue.toFloat() / divisor)..(maxValue.toFloat() / divisor),
         // The min/max values are not included in the steps number
-        steps = (maxValue - minValue) - 1,
+        steps = (maxValue - minValue - 1).coerceAtLeast(0),
+        origin = 0f,
     )
 }
 

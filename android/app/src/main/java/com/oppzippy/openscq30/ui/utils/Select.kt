@@ -5,28 +5,13 @@ package com.oppzippy.openscq30.ui.utils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +26,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.ui.theme.OpenSCQ30Theme
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioPickerDialog
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
+import com.oppzippy.openscq30.ui.theme.StudioValueRow
 
 @Composable
 fun Select(
@@ -54,65 +45,33 @@ fun Select(
 ) {
     var isPickerOpen by remember { mutableStateOf(false) }
     if (isPickerOpen) {
-        BasicAlertDialog(onDismissRequest = { isPickerOpen = false }) {
-            Surface(
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.large,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ProvideTextStyle(MaterialTheme.typography.titleLarge) {
-                        Text(
-                            text = name,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                    LazyColumn(
-                        modifier = Modifier.padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            bottom = 16.dp,
-                        ),
-                    ) {
-                        itemsIndexed(options) { index, value ->
-                            TextButton(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    isPickerOpen = false
-                                    onSelect(index)
-                                },
-                            ) {
-                                Text(value)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        StudioPickerDialog(
+            title = name,
+            options = options,
+            selectedIndex = selectedIndex,
+            onPick = onSelect,
+            onDismiss = { isPickerOpen = false },
+            repeatSelected = true,
+        )
     }
 
     @Composable
     fun Inner() {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("$name select"),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StudioValueRow(
+                title = if (showLabel) name else null,
+                value = options.getOrElse(selectedIndex) { stringResource(R.string.unknown) },
                 onClick = { isPickerOpen = true },
-            ) {
-                Text(options.getOrElse(selectedIndex) { stringResource(R.string.unknown) })
-            }
+                modifier = Modifier.weight(1f).testTag("$name select"),
+            )
             buttons()
         }
     }
 
-    if (showLabel) {
-        Labeled(modifier, label = name) { Inner() }
-    } else {
-        Inner()
-    }
+    Column(modifier.fillMaxWidth()) { Inner() }
 }
 
 @Composable
@@ -127,7 +86,7 @@ fun OptionalSelect(
         modifier,
         name = name,
         options = listOf(stringResource(R.string.none)).plus(options),
-        selectedIndex = if (selectedIndex != null) selectedIndex + 1 else 0,
+        selectedIndex = selectedIndex?.let { if (it >= 0) it + 1 else -1 } ?: 0,
         onSelect = { if (it == 0) onSelect(null) else onSelect(it - 1) },
     )
 }
@@ -152,11 +111,11 @@ fun ModifiableSelect(
     dialogState?.let { dialog ->
         when (dialog) {
             is ModifiableSelectDialog.AddOption -> {
-                AlertDialog(
+                StudioAlertDialog(
                     onDismissRequest = { dialogState = null },
                     title = { Text(name) },
                     text = {
-                        TextField(
+                        OutlinedTextField(
                             value = dialog.optionName,
                             label = { Text(stringResource(R.string.name)) },
                             onValueChange = { dialogState = dialog.copy(optionName = it) },
@@ -165,24 +124,21 @@ fun ModifiableSelect(
                         )
                     },
                     confirmButton = {
-                        Button(
-                            modifier = Modifier.testTag("modifiableSelectCreate"),
+                        StudioButton(
+                            text = stringResource(
+                                if (options.contains(dialog.optionName)) R.string.replace else R.string.create,
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag("modifiableSelectCreate"),
+                            enabled = dialog.optionName.isNotBlank(),
+                            primary = true,
                             onClick = {
                                 onAddOption(dialog.optionName)
                                 dialogState = null
                             },
-                        ) {
-                            if (!options.contains(dialog.optionName)) {
-                                Text(stringResource(R.string.create))
-                            } else {
-                                Text(stringResource(R.string.replace))
-                            }
-                        }
+                        )
                     },
                     dismissButton = {
-                        Button(onClick = { dialogState = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                        StudioButton(stringResource(R.string.cancel), { dialogState = null }, Modifier.fillMaxWidth())
                     },
                 )
             }
@@ -193,26 +149,25 @@ fun ModifiableSelect(
                 } else {
                     stringResource(R.string.none)
                 }
-                AlertDialog(
+                StudioAlertDialog(
                     onDismissRequest = { dialogState = null },
                     title = { Text(name) },
                     text = { Text(stringResource(R.string.delete_confirm, selectedOptionName)) },
                     confirmButton = {
-                        Button(
+                        StudioButton(
+                            text = stringResource(R.string.delete),
                             onClick = {
-                                if (selectedIndex != null) {
+                                if (selectedIndex != null && selectedIndex in options.indices) {
                                     onRemoveOption(selectedIndex)
                                 }
                                 dialogState = null
                             },
-                        ) {
-                            Text(stringResource(R.string.delete))
-                        }
+                            modifier = Modifier.fillMaxWidth(),
+                            destructive = true,
+                        )
                     },
                     dismissButton = {
-                        Button(onClick = { dialogState = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                        StudioButton(stringResource(R.string.cancel), { dialogState = null }, Modifier.fillMaxWidth())
                     },
                 )
             }
@@ -227,15 +182,15 @@ fun ModifiableSelect(
             selectedIndex = if (selectedIndex != null) selectedIndex + 1 else 0,
             onSelect = { if (it != 0) onSelect(it - 1) },
             buttons = {
-                if (selectedIndex == null) {
-                    FilledIconButton(onClick = { dialogState = ModifiableSelectDialog.AddOption("") }) {
+                if (selectedIndex == null || selectedIndex !in options.indices) {
+                    OutlinedIconButton(onClick = { dialogState = ModifiableSelectDialog.AddOption("") }) {
                         Icon(
                             painter = painterResource(R.drawable.add_24px),
                             contentDescription = stringResource(R.string.add),
                         )
                     }
                 } else {
-                    FilledIconButton(onClick = { dialogState = ModifiableSelectDialog.RemoveOption }) {
+                    OutlinedIconButton(onClick = { dialogState = ModifiableSelectDialog.RemoveOption }) {
                         Icon(
                             painter = painterResource(R.drawable.remove_24px),
                             contentDescription = stringResource(R.string.delete),
@@ -259,63 +214,60 @@ fun MultiSelect(
     var removeOptionConfirmation by remember { mutableStateOf<Int?>(null) }
     removeOptionConfirmation?.let { removeIndex ->
         val optionName = options.getOrElse(removeIndex) { stringResource(R.string.unknown) }
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { removeOptionConfirmation = null },
             title = { Text(name) },
             text = { Text(stringResource(R.string.delete_confirm, optionName)) },
             confirmButton = {
-                Button(
+                StudioButton(
+                    text = stringResource(R.string.delete),
                     onClick = {
-                        // this should always be true since the remove button will only show when onRemove is not null
-                        if (onRemove != null) {
-                            onRemove(removeIndex)
-                        }
+                        onRemove?.invoke(removeIndex)
                         removeOptionConfirmation = null
                     },
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    destructive = true,
+                )
             },
             dismissButton = {
-                Button(onClick = { removeOptionConfirmation = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                StudioButton(
+                    stringResource(R.string.cancel),
+                    { removeOptionConfirmation = null },
+                    Modifier.fillMaxWidth(),
+                )
             },
         )
     }
 
-    Card(modifier.padding(vertical = 8.dp)) {
-        Column(Modifier.padding(8.dp)) {
+    StudioPanel(modifier.padding(vertical = 8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = name)
             if (options.isEmpty()) {
                 Text(stringResource(R.string.none))
             } else {
                 options.forEachIndexed { index, value ->
                     val isChecked = selectedOptions.contains(index)
-                    LabeledSwitch(
-                        label = value,
-                        isChecked = isChecked,
-                        onCheckedChange = { isChecked ->
+                    StudioSwitchRow(
+                        title = value,
+                        on = isChecked,
+                        onChange = { isChecked ->
                             if (isChecked) {
                                 onChange(selectedOptions.toMutableSet().apply { add(index) })
                             } else {
                                 onChange(selectedOptions.toMutableSet().apply { remove(index) })
                             }
                         },
-                        extraButtons = {
-                            Spacer(Modifier.height(48.dp))
-                            if (onRemove != null && !isChecked) {
-                                FilledIconButton(
-                                    onClick = { removeOptionConfirmation = index },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.remove_24px),
-                                        contentDescription = stringResource(R.string.delete),
-                                    )
-                                }
-                            }
-                        },
                     )
+                    if (onRemove != null && !isChecked) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            OutlinedIconButton(onClick = { removeOptionConfirmation = index }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.remove_24px),
+                                    contentDescription = stringResource(R.string.delete),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

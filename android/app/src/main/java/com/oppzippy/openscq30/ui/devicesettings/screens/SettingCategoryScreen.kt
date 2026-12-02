@@ -13,26 +13,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import com.oppzippy.openscq30.R
@@ -56,8 +58,12 @@ import com.oppzippy.openscq30.lib.wrapper.toValue
 import com.oppzippy.openscq30.ui.devicesettings.composables.Equalizer
 import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
 import com.oppzippy.openscq30.ui.devicesettings.screens.categoryoverrides.categoryScreenOverrides
-import com.oppzippy.openscq30.ui.utils.Labeled
-import com.oppzippy.openscq30.ui.utils.LabeledSwitch
+import com.oppzippy.openscq30.ui.theme.StudioAlertDialog
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioSegmented
+import com.oppzippy.openscq30.ui.theme.StudioSlider
+import com.oppzippy.openscq30.ui.theme.StudioSwitchRow
 import com.oppzippy.openscq30.ui.utils.ModifiableSelect
 import com.oppzippy.openscq30.ui.utils.MultiSelect
 import com.oppzippy.openscq30.ui.utils.OptionalSelect
@@ -92,135 +98,162 @@ private fun FallbackSettingCategoryScreen(
         setSettings(listOf(Pair(settingId, value)))
     }
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        settings.forEach { (settingId, setting) ->
-            val name = translateSettingId(settingId)
-            when (setting) {
-                is Setting.ToggleSetting -> Toggle(
-                    name = name,
-                    isEnabled = setting.value,
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.EqualizerSetting -> Equalizer(
-                    name = name,
-                    setting = setting,
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.I32RangeSetting -> I32Range(
-                    name = name,
-                    range = setting.setting,
-                    value = setting.value,
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.InformationSetting -> InformationSetting(name, setting.translatedValue)
-
-                is Setting.SelectSetting -> StandardSelect(
-                    name = name,
-                    setting = setting,
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.OptionalSelectSetting -> OptionalSelect(
-                    name = name,
-                    setting = setting,
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.PresetEqualizerProfileSelect -> OptionalSelect(
-                    name = name,
-                    setting = Setting.OptionalSelectSetting(setting = setting.select, value = setting.value),
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.ModifiableSelectSetting -> ModifiableSelect(
-                    name = name,
-                    setting = setting,
-                    onChange = { setSetting(settingId, it) },
-                )
-
-                is Setting.MultiSelectSetting -> MultiSelect(
-                    name = name,
-                    setting = setting,
-                    onChange = { setSetting(settingId, it) },
-                )
-
-                is Setting.HueColorPicker -> HueColorPicker(
-                    name = name,
-                    hue = setting.hue,
-                    onChange = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.MultiSelectWithRemoveSetting -> MultiSelectWithRemove(
-                    name = name,
-                    setting = setting,
-                    onChange = { setSetting(settingId, it) },
-                )
-
-                is Setting.ImportStringSetting -> ImportString(
-                    name = name,
-                    confirmationMessage = setting.confirmationMessage,
-                    onImport = { setSetting(settingId, it.toValue()) },
-                )
-
-                is Setting.Action -> Action(
-                    name = name,
-                    onExecute = { setSetting(settingId, true.toValue()) },
-                )
-
-                is Setting.TimeOfDay -> TimeOfDay(
-                    name = name,
-                    time = setting.getLocalTime(),
-                    onChange = { setSetting(settingId, (it.hour * 60 + it.minute).toValue()) },
-                )
+        if (settings.isEmpty()) return@Column
+        StudioPanel(spacing = 4.dp) {
+            settings.forEachIndexed { index, (settingId, setting) ->
+                key(settingId) {
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    StudioSettingRow(settingId, setting, ::setSetting)
+                }
             }
         }
     }
 }
 
+/** Shared original settings dispatch, usable inside a Studio panel without nested scrolling. */
+@Composable
+internal fun StudioSettingRow(settingId: String, setting: Setting, setSetting: (String, Value) -> Unit) {
+    val name = translateSettingId(settingId)
+    when (setting) {
+        is Setting.ToggleSetting -> Toggle(
+            name = name,
+            isEnabled = setting.value,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.EqualizerSetting -> Equalizer(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.I32RangeSetting -> I32Range(
+            name = name,
+            range = setting.setting,
+            value = setting.value,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.InformationSetting -> InformationSetting(name, setting.translatedValue)
+
+        is Setting.SelectSetting -> StandardSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.OptionalSelectSetting -> OptionalSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.PresetEqualizerProfileSelect -> OptionalSelect(
+            name = name,
+            setting = Setting.OptionalSelectSetting(setting = setting.select, value = setting.value),
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.ModifiableSelectSetting -> ModifiableSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it) },
+        )
+
+        is Setting.MultiSelectSetting -> MultiSelect(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it) },
+        )
+
+        is Setting.HueColorPicker -> HueColorPicker(
+            name = name,
+            hue = setting.hue,
+            onChange = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.MultiSelectWithRemoveSetting -> MultiSelectWithRemove(
+            name = name,
+            setting = setting,
+            onChange = { setSetting(settingId, it) },
+        )
+
+        is Setting.ImportStringSetting -> ImportString(
+            name = name,
+            confirmationMessage = setting.confirmationMessage,
+            onImport = { setSetting(settingId, it.toValue()) },
+        )
+
+        is Setting.Action -> Action(
+            name = name,
+            onExecute = { setSetting(settingId, true.toValue()) },
+        )
+
+        is Setting.TimeOfDay -> TimeOfDay(
+            name = name,
+            time = setting.getLocalTime(),
+            onChange = { setSetting(settingId, (it.hour * 60 + it.minute).toValue()) },
+        )
+    }
+}
+
 @Composable
 private fun Toggle(name: String, isEnabled: Boolean, onChange: (Boolean) -> Unit) {
-    LabeledSwitch(name, isEnabled, onChange)
+    StudioSwitchRow(name, isEnabled, onChange)
 }
 
 @Composable
 private fun InformationSetting(name: String, text: String) {
     val context = LocalContext.current
-    Labeled(label = name) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                modifier = Modifier.weight(1f, fill = false),
-
-                text = text,
-            )
-            IconButton(
-                onClick = {
-                    val clipboardManager = context.getSystemService<ClipboardManager>()
-                    if (clipboardManager != null) {
-                        clipboardManager.setPrimaryClip(ClipData.newPlainText(name, text))
-                    } else {
-                        Log.w("InformationSetting", "failed to acquire ClipboardManager")
-                    }
-                },
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.content_copy_24px),
-                    contentDescription = stringResource(
-                        R.string.copy_x_to_clipboard,
-                        name,
-                    ),
-                )
+    val stacked = text.length > 14 || LocalDensity.current.fontScale > 1.3f
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (stacked) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, style = MaterialTheme.typography.labelLarge)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
             }
+        } else {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text,
+                Modifier.weight(0.7f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+        IconButton(
+            onClick = {
+                val clipboardManager = context.getSystemService<ClipboardManager>()
+                if (clipboardManager != null) {
+                    clipboardManager.setPrimaryClip(ClipData.newPlainText(name, text))
+                } else {
+                    Log.w("InformationSetting", "failed to acquire ClipboardManager")
+                }
+            },
+        ) {
+            Icon(
+                painterResource(R.drawable.content_copy_24px),
+                contentDescription = stringResource(R.string.copy_x_to_clipboard, name),
+            )
         }
     }
 }
 
 @Composable
 private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int) -> Unit) {
+    if (range.end <= range.start || range.step <= 0) return
+    if (range.start == 1 && range.end == 5 && range.step == 1) {
+        Text(name)
+        if (value !in 1..5) {
+            Text("No valid level reported", style = MaterialTheme.typography.bodySmall)
+        }
+        StudioSegmented((1..5).toList(), value, { it.toString() }, onChange)
+        return
+    }
     val (displayedValue, setDisplayedValue) = throttledState(
         value = value,
         duration = 250,
@@ -237,10 +270,10 @@ private fun I32Range(name: String, range: Range<Int>, value: Int, onChange: (Int
             Text(displayedValue.toString())
         }
 
-        Slider(
+        StudioSlider(
             modifier = Modifier.testTag("$name slider"),
-            value = displayedValue.toFloat(),
-            steps = (range.end - range.start) / range.step - 1,
+            value = displayedValue.toFloat().coerceIn(range.start.toFloat(), range.end.toFloat()),
+            steps = ((range.end - range.start) / range.step - 1).coerceAtLeast(0),
             valueRange = range.start.toFloat()..range.end.toFloat(),
             onValueChange = { setDisplayedValue(it.roundToInt()) },
         )
@@ -378,7 +411,7 @@ private fun HueColorPicker(name: String, hue: Float, onChange: (Float) -> Unit) 
             }
         }
 
-        Slider(
+        StudioSlider(
             modifier = Modifier.testTag("$name hue slider"),
             value = displayedHue,
             valueRange = 0f..360f,
@@ -392,30 +425,33 @@ private fun ImportString(name: String, confirmationMessage: String?, onImport: (
     var isDialogOpen by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
     if (isDialogOpen && confirmationMessage != null) {
-        AlertDialog(
+        StudioAlertDialog(
             onDismissRequest = { isDialogOpen = false },
             title = { Text(name) },
             text = { Text(confirmationMessage) },
             confirmButton = {
-                Button(
+                StudioButton(
+                    stringResource(R.string.confirm),
                     onClick = {
                         onImport(text)
                         isDialogOpen = false
                         text = ""
                     },
-                ) {
-                    Text(stringResource(R.string.confirm))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = true,
+                )
             },
             dismissButton = {
-                Button(onClick = { isDialogOpen = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                StudioButton(
+                    stringResource(R.string.cancel),
+                    { isDialogOpen = false },
+                    Modifier.fillMaxWidth(),
+                )
             },
         )
     }
     Row {
-        TextField(
+        OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(name) },
             value = text,
@@ -443,7 +479,7 @@ private fun ImportString(name: String, confirmationMessage: String?, onImport: (
 
 @Composable
 private fun Action(name: String, onExecute: () -> Unit) {
-    Button(modifier = Modifier.fillMaxWidth(), onClick = onExecute) { Text(name) }
+    StudioButton(name, onExecute, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -458,7 +494,10 @@ private fun TimeOfDay(name: String, time: LocalTime, onChange: (LocalTime) -> Un
     ) {
         Text(name)
         rememberTimePickerState()
-        Button(
+        val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        val formattedTime = time.format(formatter)
+        StudioButton(
+            formattedTime,
             onClick = {
                 timePickerState = TimePickerState(
                     initialHour = time.hour,
@@ -466,24 +505,20 @@ private fun TimeOfDay(name: String, time: LocalTime, onChange: (LocalTime) -> Un
                     is24Hour = userPrefers24HourTime,
                 )
             },
-        ) {
-            val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-            val formattedTime = time.format(formatter)
-            Text(formattedTime)
-        }
+        )
 
         timePickerState?.let { currentTimePickerState ->
             TimePickerDialog(
                 onDismissRequest = { timePickerState = null },
                 confirmButton = {
-                    Button(
+                    StudioButton(
+                        stringResource(R.string.confirm),
                         onClick = {
                             onChange(LocalTime.of(currentTimePickerState.hour, currentTimePickerState.minute))
                             timePickerState = null
                         },
-                    ) {
-                        Text(stringResource(R.string.confirm))
-                    }
+                        primary = true,
+                    )
                 },
                 title = { Text(name) },
             ) {

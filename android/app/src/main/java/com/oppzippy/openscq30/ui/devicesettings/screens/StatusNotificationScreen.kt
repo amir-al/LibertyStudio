@@ -3,9 +3,15 @@ package com.oppzippy.openscq30.ui.devicesettings.screens
 import android.Manifest
 import android.content.Intent
 import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -14,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.features.soundcoredevice.service.DeviceService
 import com.oppzippy.openscq30.lib.bindings.translateSettingId
+import com.oppzippy.openscq30.ui.theme.StudioPanel
 import com.oppzippy.openscq30.ui.utils.OptionalSelect
 import com.oppzippy.openscq30.ui.utils.PermissionCheck
 
@@ -70,25 +77,43 @@ private fun StatusNotificationInner(
     quickPresetSlots: List<String?>,
     onQuickPresetSlotChange: (Int, String?) -> Unit,
 ) {
-    Column {
-        featuredSettingSlots.forEachIndexed { index, settingId ->
-            OptionalSelect(
-                name = stringResource(R.string.featured_setting_x, index + 1),
-                options = settingIds.map { translateSettingId(it) },
-                onSelect = { onFeaturedSettingSlotChange(index, it?.let { settingIds[it] }) },
-                selectedIndex = settingIds.indexOf(settingId),
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        StudioPanel(spacing = 4.dp) {
+            Text("Featured controls", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Choose the settings shown in the persistent status notification.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            featuredSettingSlots.forEachIndexed { index, settingId ->
+                if (index > 0) HorizontalDivider()
+                OptionalSelect(
+                    name = stringResource(R.string.featured_setting_x, index + 1),
+                    options = settingIds.map { translateSettingId(it) },
+                    onSelect = { onFeaturedSettingSlotChange(index, it?.let { settingIds[it] }) },
+                    selectedIndex = settingId?.let { settingIds.indexOf(it) },
+                )
+            }
         }
-
-        Spacer(Modifier.height(5.dp))
-
-        quickPresetSlots.forEachIndexed { index, slot ->
-            OptionalSelect(
-                name = stringResource(R.string.quick_preset_slot_x, index + 1),
-                options = quickPresets,
-                onSelect = { onQuickPresetSlotChange(index, it?.let { quickPresets[it] }) },
-                selectedIndex = quickPresets.indexOf(slot),
+        StudioPanel(spacing = 4.dp) {
+            Text("Quick preset shortcuts", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Optional one-tap preset actions for the status notification.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            quickPresetSlots.forEachIndexed { index, slot ->
+                if (index > 0) HorizontalDivider()
+                OptionalSelect(
+                    name = stringResource(R.string.quick_preset_slot_x, index + 1),
+                    options = quickPresets,
+                    onSelect = { onQuickPresetSlotChange(index, it?.let { quickPresets[it] }) },
+                    selectedIndex = slot?.let { quickPresets.indexOf(it) },
+                )
+            }
         }
     }
 }

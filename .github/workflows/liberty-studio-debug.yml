@@ -62,16 +62,40 @@ jobs:
           git diff --no-renames --name-only -z "$upstream" HEAD -- > "$changed"
           while IFS= read -r -d '' path; do
             case "$path" in
+              "$ui"/OpenSCQ30Root.kt|\
               "$ui"/devicesettings/DeviceSettingsScreen.kt|\
               "$ui"/devicesettings/screens/LibertyDashboard.kt|\
               "$ui"/devicesettings/screens/LibertyEqGraph.kt|\
               "$ui"/devicesettings/screens/LibertyChoiceControls.kt|\
               "$ui"/theme/PrecisionStudioTheme.kt|\
               "$ui"/theme/LibertyArtwork.kt|\
+              "$ui"/theme/PairFreeStudioComponents.kt|\
+              "$ui"/utils/Select.kt|\
+              "$ui"/utils/LabeledSwitch.kt|\
+              "$ui"/utils/PermissionCheck.kt|\
+              "$ui"/devicesettings/screens/SettingCategoryScreen.kt|\
+              "$ui"/devicesettings/screens/StatusNotificationScreen.kt|\
+              "$ui"/devicesettings/composables/Equalizer.kt|\
+              "$ui"/devicesettings/composables/ReadOnlyEqualizer.kt|\
+              "$ui"/devicesettings/screens/categoryoverrides/SoundcoreEqualizerScreen.kt|\
+              "$ui"/devicesettings/screens/QuickPresetsScreen.kt|\
+              "$ui"/devicesettings/screens/MigrateLegacyEqualizerProfilesScreen.kt|\
+              "$ui"/deviceselection/screens/AppInfoScreen.kt|\
+              "$ui"/settings/Settings.kt|\
+              "$ui"/settings/SettingsPage.kt|\
+              android/app/src/main/res/drawable/ic_launcher_foreground.xml|\
+              android/app/src/main/res/drawable/ic_launcher_background.xml|\
+              android/app/src/androidTest/java/com/oppzippy/openscq30/StudioComponentsTest.kt|\
+              android/app/src/androidTest/java/com/oppzippy/openscq30/actions/AddAndConnectToDemoDevice.kt|\
+              android/app/src/androidTest/java/com/oppzippy/openscq30/GraphiteVisualCaptureTest.kt|\
               "$ui"/deviceselection/DeviceSelectionScreen.kt|\
               "$ui"/deviceselection/screens/DeviceListingScreen.kt|\
               "$ui"/deviceselection/screens/SelectModelForPairingScreen.kt|\
               "$ui"/deviceselection/screens/SelectDeviceForPairingScreen.kt|\
+              "$ui"/deviceselection/components/DeviceCard.kt|\
+              "$ui"/utils/NavItem.kt|\
+              "$ui"/devicesettings/screens/CategorySelectionScreen.kt|\
+              "$ui"/devicesettings/screens/DisconnectedScreen.kt|\
               "$ui"/theme/Theme.kt|\
               android/app/src/test/java/com/oppzippy/openscq30/ui/devicesettings/screens/LibertyDashboardTest.kt|\
               android/app/src/main/res/values/strings.xml|\
@@ -141,3 +165,57 @@ jobs:
           name: liberty-studio-arm64-debug
           path: dist/
           if-no-files-found: error
+
+  studio-ui-test:
+    needs: scope-guard
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install upstream Android build tools
+        uses: ./.github/actions/install-android-build-tools
+        with:
+          arch: x86_64
+          cache: false
+      - name: Enable KVM access
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Studio UI smoke tests on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          working-directory: android
+          script: |
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.StudioComponentsTest
+            ./gradlew connectedX86_64DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.oppzippy.openscq30.GraphiteVisualCaptureTest
+            mkdir -p graphite-screenshots
+            for screen in welcome home sound controls device; do
+              adb exec-out run-as io.github.amir_al.libertystudio.debug cat "files/graphite-${screen}.png" > "graphite-screenshots/graphite-${screen}-api-${{ matrix.api }}.png"
+              test -s "graphite-screenshots/graphite-${screen}-api-${{ matrix.api }}.png"
+            done
+      - name: Upload UI test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: studio-ui-test-results-api-${{ matrix.api }}
+          path: |
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+            android/graphite-screenshots/
+          if-no-files-found: warn

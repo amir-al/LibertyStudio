@@ -1,89 +1,95 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.oppzippy.openscq30.ui.devicesettings.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.oppzippy.openscq30.R
 import com.oppzippy.openscq30.lib.wrapper.Setting
 import com.oppzippy.openscq30.lib.wrapper.Value
 import com.oppzippy.openscq30.lib.wrapper.toValue
+import com.oppzippy.openscq30.ui.devicesettings.composables.ReadOnlyEqualizer
+import com.oppzippy.openscq30.ui.theme.StudioButton
+import com.oppzippy.openscq30.ui.theme.StudioDialog
+import com.oppzippy.openscq30.ui.theme.StudioPanel
+import com.oppzippy.openscq30.ui.theme.StudioPickerDialog
+import com.oppzippy.openscq30.ui.theme.StudioSegmented
+import com.oppzippy.openscq30.ui.theme.StudioValueRow
 
 @Composable
 internal fun SidePicker(side: String, onSelect: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        listOf("Left", "Right").forEach { label ->
-            val selected = side == label
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .selectable(selected, onClick = { onSelect(label) }, role = Role.RadioButton),
-                shape = RoundedCornerShape(8.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-            ) {
-                Column(
-                    Modifier.padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.earbuds_2_24px),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Text("$label earbud", style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
+    StudioSegmented(listOf("Left", "Right"), side, { "$it earbud" }, onSelect)
 }
 
 @Composable
-internal fun PresetPicker(setting: Setting?, onSelect: (String) -> Unit) {
+internal fun PresetPicker(setting: Setting?, enabled: Boolean = true, onSelect: (String) -> Unit) {
     val preset = setting as? Setting.PresetEqualizerProfileSelect ?: return
     val choices = remember(preset.select) { preset.select.options.zip(preset.select.localizedOptions) }
     if (choices.isEmpty()) return
-    StudioChoice(
+    var open by remember { mutableStateOf(false) }
+    val selectedIndex = choices.indexOfFirst { it.first == preset.value }
+    StudioValueRow(
         title = "EQ preset",
-        options = choices.map { it.second },
-        selectedIndex = choices.indexOfFirst { it.first == preset.value },
-        unselectedLabel = "Choose a preset",
-        onSelect = { index -> choices.getOrNull(index)?.first?.let(onSelect) },
+        value = choices.getOrNull(selectedIndex)?.second ?: "Custom",
+        onClick = { open = true },
+        enabled = enabled,
     )
+    if (open && enabled) {
+        StudioDialog("Preset library", { open = false }) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(116.dp),
+                modifier = Modifier.heightIn(max = 360.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(choices.size) { index ->
+                    val (value, label) = choices[index]
+                    val selected = index == selectedIndex
+                    val color = MaterialTheme.colorScheme
+                    StudioPanel(
+                        Modifier.selectable(selected = selected, role = Role.RadioButton) {
+                            open = false
+                            if (!selected) onSelect(value)
+                        },
+                        spacing = 6.dp,
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (selected) color.primary else color.onSurface,
+                        )
+                        preset.presets.getOrNull(index)?.let { curve ->
+                            ReadOnlyEqualizer(
+                                modifier = Modifier.fillMaxWidth().height(36.dp),
+                                color = if (selected) color.primary else color.onSurfaceVariant,
+                                bands = preset.equalizer.bandHz,
+                                values = curve,
+                                minValue = preset.equalizer.min,
+                                maxValue = preset.equalizer.max,
+                                fractionDigits = preset.equalizer.fractionDigits,
+                                strokeWidthDp = 1.dp,
+                            )
+                        }
+                    }
+                }
+            }
+            StudioButton("Close", { open = false }, Modifier.fillMaxWidth())
+        }
+    }
 }
 
 @Composable
@@ -131,62 +137,18 @@ private fun StudioChoice(
     onSelect: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Surface(
-        onClick = { open = true },
-        enabled = options.isNotEmpty(),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                options.getOrNull(selectedIndex) ?: unselectedLabel,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-        }
-    }
+    StudioValueRow(
+        title = title,
+        value = options.getOrNull(selectedIndex) ?: unselectedLabel,
+        onClick = { if (options.isNotEmpty()) open = true },
+    )
     if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(title) },
-            text = {
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 320.dp).selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(options.size) { index ->
-                        val selected = index == selectedIndex
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = selected,
-                                    onClick = {
-                                        open = false
-                                        if (!selected) onSelect(index)
-                                    },
-                                    role = Role.RadioButton,
-                                )
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(selected = selected, onClick = null)
-                            Text(options[index], modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { open = false }) { Text("Close") }
-            },
+        StudioPickerDialog(
+            title = title,
+            options = options,
+            selectedIndex = selectedIndex,
+            onPick = onSelect,
+            onDismiss = { open = false },
         )
     }
 }
@@ -194,44 +156,17 @@ private fun StudioChoice(
 @Composable
 internal fun AmbientModeSelector(setting: Setting.SelectSetting, onSelect: (String) -> Unit) {
     val choices = remember(setting.setting) { setting.setting.options.zip(setting.setting.localizedOptions) }
-    Row(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        choices.forEach { (value, label) ->
-            val selected = value == setting.value
-            val icon = when (value) {
-                "NoiseCanceling" -> R.drawable.headphones_24px
-                "Transparency" -> R.drawable.visibility_24px
-                else -> R.drawable.speaker_24px
+    StudioSegmented(
+        options = choices,
+        selected = choices.firstOrNull { it.first == setting.value },
+        label = { (value, label) ->
+            when (value) {
+                "NoiseCanceling" -> "ANC"
+                "Transparency" -> "Aware"
+                "Normal" -> "Off"
+                else -> label
             }
-            val colors = MaterialTheme.colorScheme
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .selectable(
-                        selected = selected,
-                        onClick = { if (!selected) onSelect(value) },
-                        role = Role.RadioButton,
-                    ),
-                shape = RoundedCornerShape(8.dp),
-                color = if (selected) colors.primary else colors.surfaceContainer,
-                contentColor = if (selected) colors.onPrimary else colors.onSurface,
-                border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
-            ) {
-                Column(
-                    Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(painterResource(icon), contentDescription = null)
-                    Text(
-                        if (value == "NoiseCanceling") "ANC" else label,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
+        },
+        onSelect = { onSelect(it.first) },
+    )
 }
